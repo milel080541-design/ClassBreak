@@ -631,7 +631,7 @@
         <p id="searchstatus" class="small muted" role="status"></p>
         <ol id="naver-results"></ol>
     </section>
-    <footer><p>도보 경로: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/edit?editor=id&amp;lat=37.48752&amp;lon=126.825799#map=16/37.48752/126.825799" target="_blank" rel="noopener noreferrer">지도 정보 수정</a></p><p>장소 데이터: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a> · 2026-11-02 수집 · 학교 중심 반경 1.5km · 이름 있는 등록 장소 41곳 · server.py 실행 시 <a href="https://api.ncloud-docs.com/docs/naver-api-hub-search-local" target="_blank" rel="noopener noreferrer">네이버 지역 검색</a> 결과(학교 1.8km 이내, 대중교통 키가 있으면 4km 이내)를 함께 사용하며 식사·카페는 네이버 결과를 우선합니다.</p>쉬는사이 초기 개발 버전 · 출발 및 복귀 기준은 성공회대학교로 가정합니다.</footer>
+    <footer><p>도보 경로: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/edit?editor=id&amp;lat=37.48752&amp;lon=126.825799#map=16/37.48752/126.825799" target="_blank" rel="noopener noreferrer">지도 정보 수정</a></p><p>장소 데이터: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a> · 2026-11-02 수집 · 학교 중심 반경 1.5km · 이름이 등록된 장소 41곳</p>출발 및 복귀 기준은 성공회대학교입니다.</footer>
 </main>
 <script>
     'use strict';
@@ -758,7 +758,7 @@
         $('routeinfo').textContent=`${place.name} · 도보 왕복 ${route.minutes}분 / ${(route.distance/1000).toFixed(2)}km (길찾기 계산)`+(gap&&candidate?(candidate.total>gap.duration?` · 이용·복귀 여유를 합치면 ${candidate.total}분으로 공강을 초과합니다.`:` · 이용·복귀 여유 포함 ${candidate.total}분`):'')+' · 신호 대기·출입 조건에 따라 달라질 수 있습니다.';
     }
 
-    function transportNote(){return (transitError&&transportMode==='auto'?'대중교통 조회 실패: '+transitError+' — 해당 장소는 도보로 계산합니다. ':'')+(transportMode==='walk'?'도보 길찾기 시간으로만 계산합니다.':transitEnabled?`학교에서 ${TRANSIT_MIN_DISTANCE}m 이상인 곳은 카드의 ‘대중교통 시간 확인’을 누르면 대중교통(왕복 + 대기 여유 10분 가정)과 도보 중 빠른 쪽으로 다시 계산합니다. 조회 결과는 서버에 저장되어 다시 호출하지 않습니다.`:'대중교통 API 키가 설정되지 않아 지금은 도보로만 계산합니다.');}
+    function transportNote(){return (transitError&&transportMode==='auto'?'대중교통 조회 실패: '+transitError+' — 해당 장소는 도보로 계산합니다. ':'')+(transportMode==='walk'?'도보 길찾기 시간으로만 계산합니다.':transitEnabled?`학교에서 ${TRANSIT_MIN_DISTANCE}m 이상인 곳은 카드의 ‘대중교통 시간 확인’을 누르면 대중교통(왕복 + 대기 여유 10분 가정)과 도보 중 빠른 쪽으로 다시 계산합니다. 저장된 경로가 있으면 재사용합니다.`:'대중교통 API 키가 설정되지 않아 지금은 도보로만 계산합니다.');}
     function changeMode(mode){transportMode=mode;selectedPlaceId=null;clearRoute();for(const [id,m] of [['automode','auto'],['walkmode','walk']]){$(id).classList.toggle('active',m===mode);$(id).setAttribute('aria-pressed',String(m===mode));}$('transportnote').textContent=transportNote();render();}
     $('automode').onclick=()=>changeMode('auto');$('walkmode').onclick=()=>changeMode('walk');
     function segmentText(trip){return trip.segments.map(s=>`${s.label}${s.from?' '+s.from+' → '+s.to:''} ${s.minutes}분`).join(' / ');}

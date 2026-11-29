@@ -382,7 +382,9 @@
     .place .over-time { color:#a23d2e; font-weight:600; }
     .map-selection { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:10px 0 0; padding:10px 14px; border:1px solid #d6e1d8; border-radius:10px; background:#f3f7f3 }
     .map-selection div { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline }
-    .map-selection span { color:#1e513b; font-weight:600 }
+    .map-selection span, .map-selection .route-line { color:#1e513b; font-weight:600; margin:0 }
+    .map-selection .route-line.over { color:#a23d2e }
+    .map-selection .transit-directions { flex-basis:100%; margin:0 }
     .map-selection[hidden] { display:none }
     .route-line { margin-top:4px; color:#1e513b; font-weight:600 }
     .route-line.over { color:#a23d2e }
@@ -638,7 +640,7 @@
             <section class="panel" id="recommendations">
                 <h2>공강에 맞는 장소</h2><p id="searchstatus" class="small muted" role="status"></p>
                 <div id="summary" class="muted"></div>
-                <div id="routeinfo" class="notice" role="status">장소의 ‘도보 길찾기’를 누르면 경로와 왕복 이동 시간을 확인할 수 있습니다.</div><div id="results" class="results" style="margin-top:16px"></div>
+                <div id="routeinfo" class="notice" role="status" hidden>장소의 ‘도보 길찾기’를 누르면 경로와 왕복 이동 시간을 확인할 수 있습니다.</div><div id="results" class="results" style="margin-top:16px"></div>
             </section>
         </div>
     </div>
@@ -719,15 +721,17 @@
         return `예상 ${place.via==='pending'?'약 ':''}${place.total}분 (${how})`;
     }
     // 지도에서 고른 장소를 지도 바로 아래에 보여주고, 먼 곳은 여기서도 대중교통 시간을 조회할 수 있게 한다.
-    let mapSelectionNote={id:null,text:'',busy:false};
+    let mapSelectionNote={id:null,text:'',busy:false}, routeDetail={id:null};
     function renderMapSelection(){
         const box=$('mapselection'),index=currentPlaces.findIndex(p=>p.id===selectedPlaceId),place=currentPlaces[index];
         if(!place){box.hidden=true;box.replaceChildren();return;}
         const gap=getGaps(classes,selectedDay).find(g=>`${g.start}-${g.end}`===gapKey);
-        const text=element('div','');text.append(element('strong',`${index+1}. ${place.name}`),element('span',placeTime(place)+(gap&&place.total<=gap.duration?` · ${returnTime(gap.start,place.total)} 복귀`:'')));
+        const detail=routeDetail.id===place.id?routeDetail:null;
+        const text=element('div','');text.append(element('strong',`${index+1}. ${place.name}`),detail?detail.line:element('span',placeTime(place)+(gap&&place.total<=gap.duration?` · ${returnTime(gap.start,place.total)} 복귀`:'')));
         box.replaceChildren(text);
+        if(detail?.extra)box.append(detail.extra);
         if(mapSelectionNote.id===place.id&&mapSelectionNote.text)box.append(element('p',mapSelectionNote.text,'small muted'));
-        else if(place.via==='transit'){const segs=place.transit.outbound.segments.map(s=>`${s.label} ${s.minutes}분`).join(' → ');box.append(element('p','가는 편 '+segs,'small muted'));}
+        else if(place.via==='transit'&&!detail?.extra){const segs=place.transit.outbound.segments.map(s=>`${s.label} ${s.minutes}분`).join(' → ');box.append(element('p','가는 편 '+segs,'small muted'));}
         if(place.busOnly&&place.via!=='transit'&&!mapSelectionNote.busy){const b=element('button','대중교통 시간 확인');b.type='button';b.onclick=()=>selectTransit(place.id);box.append(b);}
         box.hidden=false;
     }
@@ -807,7 +811,7 @@
         localRoute = null;
         document.querySelector('.local-map-route')?.removeAttribute('d');
     }
-    function clearRoute(){routeToken++;removeRoute();$('routeinfo').textContent='장소의 도보 길찾기를 누르면 경로와 이동 시간을 확인할 수 있습니다.';}
+    function clearRoute(){routeToken++;removeRoute();routeDetail={id:null};$('routeinfo').textContent='장소의 도보 길찾기를 누르면 경로와 이동 시간을 확인할 수 있습니다.';}
     function drawRoute(route){
         localRoute = route;
         if (!naverMap) {
@@ -830,7 +834,7 @@
         let route=routeCache.get(id);
         if(!route){
             if(routeBusy){$('routeinfo').textContent='이전 경로를 조회하고 있습니다. 잠시 후 다시 눌러주세요.';return;}
-            routeBusy=true;$('routeinfo').textContent=place.name+'까지 도보 경로를 조회하고 있습니다…';
+            routeBusy=true;mapSelectionNote={id,text:'도보 경로를 조회하고 있습니다…',busy:true};renderMapSelection();$('routeinfo').textContent=place.name+'까지 도보 경로를 조회하고 있습니다…';
             try{
                 await new Promise(resolve=>setTimeout(resolve,Math.max(0,1100-(Date.now()-lastRouteRequest))));lastRouteRequest=Date.now();
                 // routed-foot는 도보 전용 서버이며 자동차 서버를 대신 사용하지 않는다.
@@ -842,8 +846,8 @@
                 // 경로 스냅 지점이 학교/장소에서 너무 멀면 사용하지 않는다.
                 if(data.waypoints?.some(w=>w.distance>250))throw Error('출입 위치와 보행 경로가 너무 멀어 시간을 확인할 수 없습니다.');
                 route={minutes:Math.ceil(r.duration/60),distance:r.distance,coordinates:r.geometry.coordinates};routeCache.set(id,route);
-            }catch(e){if(token===routeToken)$('routeinfo').textContent='도보 경로를 가져오지 못했습니다. 잠시 후 다시 시도하세요. 목록에는 거리 기반 추정 시간을 유지합니다.';return;}
-            finally{routeBusy=false;}
+            }catch(e){mapSelectionNote={id,text:'도보 경로를 가져오지 못해 거리로 추정한 시간을 보여줍니다.',busy:false};if(token===routeToken){$('routeinfo').textContent='도보 경로를 가져오지 못했습니다.';renderMapSelection();}return;}
+            finally{routeBusy=false;if(mapSelectionNote.id===id&&mapSelectionNote.busy)mapSelectionNote={id:null,text:'',busy:false};}
         }
         if(token!==routeToken)return;
         render();drawRoute(route);
@@ -892,7 +896,8 @@
         const over = gap && candidate.total > gap.duration;
         const line = element('div', [moveText, `이용 ${candidate.stay}분`,
             over ? `총 ${candidate.total}분 · 공강 초과` : gap ? `${returnTime(gap.start, candidate.total)} 복귀` : `총 ${candidate.total}분`].join(' · '), over ? 'route-line over' : 'route-line');
-        $('routeinfo').replaceChildren(element('strong', place.name), line, ...(extra ? [extra] : []));
+        routeDetail = {id: place.id, line, extra};
+        renderMapSelection();
     }
 
     // 서버에 검색 키가 있으면 페이지를 열 때와 활동을 바꿀 때 자동 검색한다. 활동별로 한 번만 성공 처리. 결과는 추천 목록과 지도에 합친다.

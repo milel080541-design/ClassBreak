@@ -377,6 +377,15 @@
     }
 
     .place .return-time { color:#1e513b; font-weight:700; }
+    .place .transit-line { color:#1d4f7a; font-weight:600; }
+    .return-box { border:1px solid #d6e1d8; background:#f3f7f3; border-radius:12px; padding:14px 16px; margin-top:6px }
+    .return-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:16px }
+    .return-head span { color:#1e513b; font-weight:700 }
+    .return-formula { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:12px 0 8px }
+    .return-formula b { color:#697569; font-weight:600 }
+    .return-chip { background:#fff; border:1px solid #cdd8d0; border-radius:999px; padding:5px 11px; font-size:13px; font-weight:600; color:#202d25 }
+    .return-chip.strong { background:#1e513b; border-color:#1e513b; color:#fff }
+    .return-budget { margin:4px 0; font-weight:600; color:#202d25 }
 
     .local-map-pin { cursor: pointer }
     .local-map-pin:focus circle { stroke: #172d21; stroke-width: 3; vector-effect: non-scaling-stroke }
@@ -662,8 +671,8 @@
     const NAVER_PRIMARY=['식사','카페'];
     // 상영 시작 시각을 계산에 반영할 수 없어 영화관은 추천에서 제외한다.
     function placesFor(type){const list=allPlaces().filter(p=>p.types.includes(type)&&p.amenity!=='cinema'&&!/영화관|극장|시네마|cinema|CGV|씨지브이|롯데시네마|메가박스/i.test(p.name+' '+p.kind));return NAVER_PRIMARY.includes(type)&&list.some(p=>p.provider==='naver')?list.filter(p=>p.provider==='naver'):list;}
+    const stayByType={'식사':40,'카페':30,'공부':60,'산책':30,'놀거리':60,'휴식':20};
     function candidates(type) {
-        const stayByType={'식사':40,'카페':30,'공부':60,'산책':30,'놀거리':60,'휴식':20};
         return placesFor(type).map(p=>{
             const distance=Math.round(distanceMeters(CAMPUS,p));
             // 직선거리의 1.4배를 이동거리로 가정, 분당 70m 보행 + 편도 준비 여유 3분.
@@ -686,6 +695,23 @@
     function save(next) { try { localStorage.setItem(KEY, JSON.stringify(next)); storageWarning = ''; } catch (e) { storageWarning = '브라우저 저장이 불가능해 새로고침하면 변경 내용이 사라질 수 있습니다.'; } classes = next; }
     function message(t) { $('status').textContent = [t, storageWarning].filter(Boolean).join(' '); }
     function element(tag, text, cls) { const x = document.createElement(tag); x.textContent = text; if (cls) x.className = cls; return x; }
+    // 공강 안에 다녀올 수 있는지 계산하는 기준을 추천 목록 위에 보여준다.
+    function renderSummary(gap) {
+        const box = $('summary');
+        box.replaceChildren();
+        if (!gap) { box.className = 'muted'; box.textContent = '공강을 선택하면 다음 수업 전에 돌아올 수 있는 장소만 골라 보여줍니다.'; return; }
+        const stay = stayByType[activity], move = gap.duration - stay - 10;
+        box.className = 'return-box';
+        const head = element('div', '', 'return-head');
+        head.append(element('strong', `${time(gap.start)}–${time(gap.end)} · ${gap.duration}분 공강`), element('span', `${time(gap.end)} 수업 전 복귀`));
+        const formula = element('div', '', 'return-formula');
+        const chip = (text, cls) => formula.append(element('span', text, 'return-chip' + (cls ? ' ' + cls : '')));
+        chip('왕복 이동'); formula.append(element('b', '+')); chip(`${activity} ${stay}분`); formula.append(element('b', '+')); chip('복귀 여유 10분'); formula.append(element('b', '≤')); chip(`${gap.duration}분`, 'strong');
+        const budget = element('p', move > 0 ? `이동에 쓸 수 있는 시간은 왕복 ${move}분, 편도 약 ${Math.floor(move / 2)}분입니다.` : `${activity} 시간만으로 공강이 끝나 다녀올 수 있는 곳이 없습니다.`, 'return-budget');
+        const note = element('p', '도보는 거리로 먼저 추정하고, 길찾기나 대중교통을 조회하면 실제 경로 시간으로 다시 계산합니다.', 'small muted');
+        box.append(head, formula, budget, note);
+    }
+
     function render() {
         $('classes').replaceChildren(); const sorted = classes.slice().sort((a, b) => a.day - b.day || minutes(a.start) - minutes(b.start));
         if (!sorted.length) $('classes').append(element('div', '아직 등록한 수업이 없습니다. 수업 두 개를 입력하거나 예시 시간표를 넣어보세요.', 'empty'));
@@ -695,13 +721,14 @@
         $('gaps').replaceChildren(); for (const g of gaps) { const key = `${g.start}-${g.end}`, b = element('button', `${time(g.start)}–${time(g.end)}`, 'gap' + (key === gapKey ? ' active' : '')); b.setAttribute('aria-pressed', String(key === gapKey)); b.append(element('small', `${g.duration}분 공강`)); b.onclick = () => { gapKey = key; render(); if (naverSearchEnabled && !naverSearched.has(activity)) searchNaver(); }; $('gaps').append(b); }
         if (!gaps.length) $('gaps').append(element('div', '이 요일에는 계산할 공강이 없습니다. 같은 날 수업 사이에 빈 시간이 있어야 합니다.', 'empty'));
         $('activities').replaceChildren(); for (const a of ACTIVITIES) { const b = element('button', a, a === activity ? 'active' : ''); b.setAttribute('aria-pressed', String(a === activity)); b.onclick = () => { activity = a; selectedPlaceId = null; clearRoute(); render(); if (naverSearchEnabled && !naverSearched.has(a)) searchNaver(); }; $('activities').append(b); }
-        const gap = gaps.find(g => `${g.start}-${g.end}` === gapKey); $('results').replaceChildren(); $('summary').textContent = gap ? `${gap.duration}분 공강 · 왕복 이동 + 이용 + 복귀 여유 10분 · 길찾기한 장소는 결과 시간 반영` : '주변 장소를 보고 있습니다. 공강을 선택하면 예상 소요 시간으로 걸러집니다.';
+        const gap = gaps.find(g => `${g.start}-${g.end}` === gapKey); $('results').replaceChildren(); renderSummary(gap);
         currentPlaces = gap ? recommend(gap, activity) : candidates(activity); if (!currentPlaces.some(p => p.id === selectedPlaceId)) selectedPlaceId = null;
         const places = currentPlaces;
         if (!places.length) $('results').append(element('div', candidates(activity).length ? '이 공강에 맞는 장소가 없습니다. 다른 활동이나 더 긴 공강을 선택해 보세요.' : '이 활동에 해당하는 장소를 이 범위에서 찾지 못했습니다.', 'empty'));
         for (const place of places) {
             const card=element('article','','place');card.dataset.placeId=place.id;
             card.append(element('span',[place.kind,place.onCampus&&'교내'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',`${place.via==='transit'?'대중교통':place.route?'도보 경로':'예상'} ${place.total}분`+(gap&&place.transitPending&&place.total>gap.duration?' · 대중교통이면 가능할 수 있음':''),'time'),element('p',place.onCampus?`교내 건물 · 학교 기준 직선거리 ${place.distance}m · 편도 약 ${place.walk}분 (건물 간 이동 추정)`:place.via==='transit'?`대중교통 왕복 ${place.transit.minutes-place.transit.waitBuffer}분 + 대기 여유 ${place.transit.waitBuffer}분 (가정) · 도보로는 ${place.walkTotal}분`:place.route?`도보 경로 왕복 ${place.route.minutes}분 · ${(place.route.distance/1000).toFixed(2)}km`+(place.transit?` · 대중교통보다 빠름`:''):`학교 기준 직선거리 ${place.distance}m · 편도 약 ${place.walk}분 (길찾기 전 추정)`+(place.transit?' · 대중교통보다 빠름':'')),element('p',`왕복 이동 + 이용 ${place.stay}분 + 복귀 여유 10분`));
+            if(place.transit){const rides=place.transit.outbound.segments.filter(s=>s.label!=='도보');card.append(element('p',`${rides.map(s=>s.label+(s.from?` · ${s.from} → ${s.to}`:'')).join(' 환승 ')||'대중교통'} · 편도 ${place.transit.outbound.minutes}분`+(place.via==='walk'?' · 도보가 더 빠름':''),'transit-line'));}
             if(gap && place.total<=gap.duration)card.append(element('p',`예상 복귀 ${returnTime(gap.start,place.total)} · ${time(gap.start)} 출발 기준 · 여유 10분 포함`,'return-time'));
             if(gap)card.append(element('p',place.total<=gap.duration?`시간 조건상 ${gap.duration-place.total}분 여유 (추정)`:'걸어서는 공강을 넘음 · 아래 버튼으로 대중교통 시간을 확인하세요'));
             if(place.amenity==='library')card.append(element('p','도서관 출입·좌석 이용 조건은 별도 확인이 필요합니다.'));
@@ -1039,6 +1066,20 @@
             text.setAttribute('fill', '#fff');
             text.textContent = label;
             pin.append(title, circle, text);
+            if (selected) {
+                // 선택한 장소는 번호 옆에 장소명을 함께 표시한다.
+                const nameText = document.createElementNS(svg.namespaceURI, 'text');
+                nameText.setAttribute('x', '20');
+                nameText.setAttribute('y', '5');
+                nameText.setAttribute('font-size', '14');
+                nameText.setAttribute('font-weight', '700');
+                nameText.setAttribute('fill', '#173f2a');
+                nameText.setAttribute('stroke', '#fff');
+                nameText.setAttribute('stroke-width', '4');
+                nameText.setAttribute('paint-order', 'stroke');
+                nameText.textContent = name;
+                pin.append(nameText);
+            }
             markers.append(pin);
             if (place && place.id === focusedPin) pin.focus({preventScroll:true});
         }
@@ -1079,13 +1120,13 @@
         })];
         currentPlaces.forEach((place, index) => {
             const selected = place.id === selectedPlaceId;
-            const button = element('button', String(index + 1), `place-pin${selected ? ' selected' : ''}`);
+            const button = element('button', selected ? `${index + 1}. ${place.name}` : String(index + 1), `place-pin${selected ? ' selected' : ''}`);
             button.type = 'button';
             button.setAttribute('aria-label', place.name);
             button.setAttribute('aria-pressed', String(selected));
             const marker = new naver.maps.Marker({
                 map:naverMap, position:naverPoint(place), title:place.name,
-                icon:{content:button, anchor:new naver.maps.Point(18, 16)}
+                icon:{content:button, anchor:new naver.maps.Point(18, 16)}, zIndex: selected ? 1000 : 100
             });
             button.onclick = () => selectPlace(place.id);
             naverMarkers.push(marker);

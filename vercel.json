@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "mkdir -p public && cp index.html public/index.html",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "server.py",
+      "maxDuration": 45
+    }
+  },
+  "rewrites": [
+    { "source": "/api/config", "destination": "/api?endpoint=config" },
+    { "source": "/api/places", "destination": "/api?endpoint=places" },
+    { "source": "/api/transit", "destination": "/api?endpoint=transit" }
+  ]
+}

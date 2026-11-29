@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+.vercel
+__pycache__
+**/__pycache__
+transit_cache.json
+test.cjs
+개발메모.md
+인수인계.md
+지도설정.md

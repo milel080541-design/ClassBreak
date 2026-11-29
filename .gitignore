@@ -16,3 +16,6 @@ test.cjs
 
 # 로컬 캐시
 transit_cache.json
+
+.vercel/
+public/

@@ -626,7 +626,7 @@
                 <p id="mapstatus" class="small muted" role="status">주변 장소를 지도에서 확인하세요.</p>
             </section>
             <section class="panel" id="recommendations">
-                <div class="row"><h2>공강에 맞는 장소</h2><button id="searchnaver" type="button" disabled>실시간 장소 검색</button></div><p id="searchstatus" class="small muted" role="status"></p>
+                <h2>공강에 맞는 장소</h2><p id="searchstatus" class="small muted" role="status"></p>
                 <div id="summary" class="muted"></div>
                 <div id="routeinfo" class="notice" role="status">장소의 ‘도보 길찾기’를 누르면 경로와 왕복 이동 시간을 확인할 수 있습니다.</div><div id="results" class="results" style="margin-top:16px"></div>
             </section>
@@ -692,7 +692,7 @@
         for (const c of sorted) { const box = element('div', '', 'class'), desc = element('div', c.subject); desc.append(element('small', `${DAYS[c.day]}요일 · ${c.start}–${c.end}`)); const del = element('button', '삭제', 'delete'); del.setAttribute('aria-label', `${c.subject} 삭제`); del.onclick = () => { save(classes.filter(x => x.id !== c.id)); render(); message('수업을 삭제했습니다.'); }; box.append(desc, del); $('classes').append(box); }
         $('days').replaceChildren(); DAYS.forEach((d, i) => { const b = element('button', d, i === selectedDay ? 'active' : ''); b.setAttribute('aria-pressed', String(i === selectedDay)); b.onclick = () => { selectedDay = i; gapKey = null; render(); }; $('days').append(b); });
         const gaps = getGaps(classes, selectedDay); if (!gaps.some(g => `${g.start}-${g.end}` === gapKey)) gapKey = gaps.length ? `${gaps[0].start}-${gaps[0].end}` : null;
-        $('gaps').replaceChildren(); for (const g of gaps) { const key = `${g.start}-${g.end}`, b = element('button', `${time(g.start)}–${time(g.end)}`, 'gap' + (key === gapKey ? ' active' : '')); b.setAttribute('aria-pressed', String(key === gapKey)); b.append(element('small', `${g.duration}분 공강`)); b.onclick = () => { gapKey = key; render(); }; $('gaps').append(b); }
+        $('gaps').replaceChildren(); for (const g of gaps) { const key = `${g.start}-${g.end}`, b = element('button', `${time(g.start)}–${time(g.end)}`, 'gap' + (key === gapKey ? ' active' : '')); b.setAttribute('aria-pressed', String(key === gapKey)); b.append(element('small', `${g.duration}분 공강`)); b.onclick = () => { gapKey = key; render(); if (naverSearchEnabled && !naverSearched.has(activity)) searchNaver(); }; $('gaps').append(b); }
         if (!gaps.length) $('gaps').append(element('div', '이 요일에는 계산할 공강이 없습니다. 같은 날 수업 사이에 빈 시간이 있어야 합니다.', 'empty'));
         $('activities').replaceChildren(); for (const a of ACTIVITIES) { const b = element('button', a, a === activity ? 'active' : ''); b.setAttribute('aria-pressed', String(a === activity)); b.onclick = () => { activity = a; selectedPlaceId = null; clearRoute(); render(); if (naverSearchEnabled && !naverSearched.has(a)) searchNaver(); }; $('activities').append(b); }
         const gap = gaps.find(g => `${g.start}-${g.end}` === gapKey); $('results').replaceChildren(); $('summary').textContent = gap ? `${gap.duration}분 공강 · 왕복 이동 + 이용 + 복귀 여유 10분 · 길찾기한 장소는 결과 시간 반영` : '주변 장소를 보고 있습니다. 공강을 선택하면 예상 소요 시간으로 걸러집니다.';
@@ -829,10 +829,10 @@
             `왕복 ${minutes - waitBuffer}분 · 대기 여유 ${waitBuffer}분 · 이용 ${candidate.stay}분 · 복귀 여유 10분`), details);
     }
 
-    // 서버에 검색 키가 있으면 활동을 고를 때 자동 검색한다. 결과는 추천 목록과 지도에 합친다.
+    // 서버에 검색 키가 있으면 페이지를 열 때와 활동을 바꿀 때 자동 검색한다. 활동별로 한 번만 성공 처리. 결과는 추천 목록과 지도에 합친다.
     let naverSearchEnabled=false;const naverSearched=new Set(),naverPending=new Set();
     async function searchNaver(){
-        const button=$('searchnaver'),type=activity;if(naverPending.has(type))return;naverPending.add(type);button.disabled=true;$('searchstatus').textContent=`네이버에서 주변 ${type} 장소를 검색하고 있습니다…`;
+        const type=activity;if(naverPending.has(type))return;naverPending.add(type);$('searchstatus').textContent=`네이버에서 주변 ${type} 장소를 검색하고 있습니다…`;
         try{
             const response=await fetch('/api/places?activity='+encodeURIComponent(type),{signal:AbortSignal.timeout(30000)});
             const data=await response.json();if(!response.ok)throw Error(data.error||'장소 검색 실패');
@@ -841,9 +841,8 @@
             const own=extraPlaces.filter(p=>p.types.includes(type)).length;
             $('searchstatus').textContent=own?`네이버 지역 검색 결과 ${own}곳을 반영했습니다. 먼 곳은 대중교통 시간을 확인할 수 있습니다.`:`네이버 검색에서 주변 ${type} 장소를 찾지 못해 저장된 장소를 표시합니다.`;
         }catch(e){$('searchstatus').textContent=e.message+' 저장된 장소를 표시합니다.';}
-        finally{naverPending.delete(type);button.disabled=false;}
+        finally{naverPending.delete(type);}
     }
-    $('searchnaver').onclick=searchNaver;
     async function initOnlineServices(){
         $('transportnote').textContent=transportNote();
         $('searchstatus').textContent='기본 장소 정보는 2026년 11월 8일에 저장했습니다. 영업 여부는 방문 전에 확인하세요.';
@@ -857,7 +856,7 @@
             $('transportnote').textContent=transportNote();
             if(transitEnabled)render();
             if(config.naverMapClientId)loadNaverMap(config.naverMapClientId);
-            if(naverSearchEnabled){$('searchnaver').disabled=false;searchNaver();}
+            if(naverSearchEnabled)searchNaver();
         }catch{}
     }
 

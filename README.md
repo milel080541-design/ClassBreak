@@ -8,11 +8,11 @@ index.html을 브라우저에서 엽니다. 같은 요일에 수업 두 개를 �
 
 ## 서버 기능
 
-로컬에서는 .env.example을 참고하여 .env를 만들고 python3 server.py를 실행합니다. 브라우저에서 http://localhost:8000/ 을 엽니다. 네이버 지역 검색은 사용자가 요청하면 별도 목록에 표시하고 기본 추천 계산에는 사용하지 않습니다. ODsay는 가는 편을 조회하며, 돌아오는 편은 같은 시간이 걸린다고 가정합니다.
+로컬에서는 .env.example을 참고하여 .env를 만들고 python3 server.py를 실행합니다. 브라우저에서 http://localhost:8000/ 을 엽니다. 네이버 지역 검색은 페이지를 열거나 활동을 바꿀 때마다 새로 검색해 식사·카페 추천과 지도에 반영하며, 검색 결과는 HTML이나 서버에 저장하지 않습니다. 서버 없이 HTML만 열면 OSM 기본 장소로 추천합니다. ODsay는 가는 편을 조회하며, 돌아오는 편은 같은 시간이 걸린다고 가정합니다.
 
 ## Vercel
 
-GitHub에서 이 저장소를 가져오면 vercel.json 설정을 사용합니다. 네이버 Web Dynamic Map을 표시하려면 Maps Application에서 배포 주소를 Web 서비스 URL로 등록하고 Vercel Environment Variables에 NAVER_MAP_CLIENT_ID를 등록합니다. 지도 초기화에 실패하면 내장 OSM 지도를 표시합니다. 네이버 지역 검색은 NAVER_SEARCH_CLIENT_ID와 NAVER_SEARCH_CLIENT_SECRET을 사용합니다. 대중교통 조회에는 ODSAY_API_KEY가 필요합니다. 웹 등록 방식이라면 ODsay에 등록한 배포 URI에 맞춰 ODSAY_REFERER도 설정합니다. 배포의 경로 캐시는 실행 인스턴스의 임시 저장소를 사용하므로 인스턴스가 교체되면 초기화될 수 있습니다.
+GitHub에서 이 저장소를 가져오면 vercel.json 설정을 사용합니다. 네이버 Web Dynamic Map을 표시하려면 Maps Application에서 배포 주소를 Web 서비스 URL로 등록하고 Vercel Environment Variables에 NAVER_MAP_CLIENT_ID를 등록합니다. 지도 초기화에 실패하면 내장 OSM 지도를 표시합니다. 네이버 지역 검색은 NAVER_SEARCH_CLIENT_ID와 NAVER_SEARCH_CLIENT_SECRET을 사용합니다. 대중교통 조회에는 ODSAY_API_KEY가 필요합니다. 웹 등록 방식이라면 ODsay에 등록한 배포 URI에 맞춰 ODSAY_REFERER도 설정합니다. 배포의 경로 캐시는 실행 인스턴스의 임시 저장소를 사용하므로 인스턴스가 교체되면 초기화될 수 있습니다. 이미 조회한 대중교통 경로는 transit_seed.json과 브라우저 localStorage에서 다시 사용해 ODsay 호출을 줄입니다. 학교에서 1km 이상인 장소는 대중교통 기준으로 계산합니다.
 
 ## 데이터 출처
 

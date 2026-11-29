@@ -96,7 +96,6 @@ MAP_CLIENT_ID=os.getenv('NAVER_MAP_CLIENT_ID','').strip()
 TRANSIT_KEY=os.getenv('ODSAY_API_KEY','')
 # ODsay Web 키는 등록한 URI와 Referer가 정확히 같아야 인증된다(포트·경로 포함 시 실패). Server 키(IP 등록)면 무시된다.
 ODSAY_REFERER=os.getenv('ODSAY_REFERER','http://localhost')
-CACHE={};LOCK=threading.Lock()
 CAMPUS=(37.48752,126.825799)
 CAMPUS_ADDRESS='연동로 320'  # 성공회대학교 도로명 주소. 이 주소의 가게는 교내 건물 안에 있다.
 TERMS={'식사':'음식점','카페':'카페','공부':'도서관','산책':'공원','휴식':'공원','놀거리':'문화시설'}
@@ -260,13 +259,10 @@ def dispatch(path,args):
         activity=args.get('activity',[''])[0]
         if activity not in TERMS:return reply(400,{'error':'활동을 확인하세요.'})
         if not CLIENT or not SECRET:return reply(503,{'error':'네이버 검색 API 키 설정 후 서버를 다시 실행하세요.'})
-        with LOCK:
-            cached=CACHE.get(activity)
-        if cached and time.time()-cached[0]<1800:return reply(200,{'places':cached[1]})
+        # 네이버 검색 결과는 저장하지 않고 요청마다 새로 검색한다.
         try:places=search_places(activity)
         except PermissionError:return reply(502,{'error':'네이버 검색 인증 실패(401). NAVER API HUB Application의 Client ID/Secret과 검색 API 이용 신청 상태를 확인하세요.'})
         except ConnectionError as e:return reply(502,{'error':f'네이버 검색 응답 오류({e.args[0]}). 잠시 후 다시 시도하세요.'})
-        with LOCK:CACHE[activity]=(time.time(),places)
         return reply(200,{'places':places})
     return reply(404,{'error':'없는 API 경로입니다.'})
 

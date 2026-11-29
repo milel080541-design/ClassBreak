@@ -535,7 +535,9 @@
         .place .place-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
         .place button { width: auto; min-height: 36px; padding: 6px 14px; margin-top: 8px }
         .place .row { display: inline-flex; margin: 0 0 0 12px !important; vertical-align: middle }
-        .place-pin { padding: 3px 7px; font-size: 11px; border-width: 1.5px }
+        /* 번호 핀은 버튼이라 위의 44px 최소 높이 규칙을 받지 않게 하고 작은 원으로 그린다. 선택한 핀만 장소명까지 늘어난다. */
+        .place-pin { min-height: 0; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 11px; font-size: 11px; line-height: 1; border-width: 1.5px }
+        .place-pin.selected { height: 26px; border-radius: 13px; padding: 0 9px; font-size: 12px }
         .row > * { min-width: 0 }
         .field input, .field select { font-size: 16px; min-width: 0 }
         input[type="time"] { padding-inline: 6px }
@@ -1177,10 +1179,11 @@
     }
 
     function renderNaverMarkers() {
+        const small = $('map').clientWidth < 500;
         for (const marker of naverMarkers) marker.setMap(null);
         naverMarkers = [new naver.maps.Marker({
             map:naverMap, position:naverPoint(CAMPUS), title:'성공회대학교',
-            icon:{content:element('div', '학교', 'place-pin').outerHTML, anchor:new naver.maps.Point(24, 16)}
+            icon:{content:element('div', '학교', 'place-pin').outerHTML, anchor: small ? new naver.maps.Point(16, 11) : new naver.maps.Point(24, 16)}
         })];
         currentPlaces.forEach((place, index) => {
             const selected = place.id === selectedPlaceId;
@@ -1190,7 +1193,7 @@
             button.setAttribute('aria-pressed', String(selected));
             const marker = new naver.maps.Marker({
                 map:naverMap, position:naverPoint(place), title:place.name,
-                icon:{content:button, anchor:new naver.maps.Point(18, 16)}, zIndex: selected ? 1000 : 100
+                icon:{content:button, anchor: small ? new naver.maps.Point(11, 11) : new naver.maps.Point(18, 16)}, zIndex: selected ? 1000 : 100
             });
             button.onclick = () => pickFromMap(place.id);
             naverMarkers.push(marker);

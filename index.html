@@ -690,7 +690,7 @@
             const route=routeCache.get(p.id),walkTotal=(route?route.minutes:walk*2)+stay+10;
             const far=transportMode==='auto'&&distance>=TRANSIT_MIN_DISTANCE,transit=far?routeCache.get('transit:'+p.id)||knownTransit.get(transitKey(p))||null:null,transitTotal=transit?transit.minutes+stay+10:null;
             const transitPending=far&&!transit&&transitEnabled&&!transitBlocked&&!transitFailed.has(p.id);
-            const busOnly=far&&distance>=WALK_LIMIT&&(transit||transitPending);
+            const busOnly=far&&distance>=WALK_LIMIT&&transitEnabled;
             // 조회 전 추정: 편도 = 정류장까지 걷기·대기 8분 + 직선거리×1.4를 분당 300m로 이동, 왕복에 대기 여유 10분.
             const busEstimate=busOnly&&!transit?2*(Math.ceil(distance*1.4/300)+8)+10+stay+10:null;
             const via=busOnly?(transit?'transit':'pending'):transitTotal!==null&&transitTotal<walkTotal?'transit':'walk';
@@ -719,19 +719,22 @@
         return `예상 ${place.via==='pending'?'약 ':''}${place.total}분 (${how})`;
     }
     // 지도에서 고른 장소를 지도 바로 아래에 보여주고, 먼 곳은 여기서도 대중교통 시간을 조회할 수 있게 한다.
+    let mapSelectionNote={id:null,text:'',busy:false};
     function renderMapSelection(){
         const box=$('mapselection'),index=currentPlaces.findIndex(p=>p.id===selectedPlaceId),place=currentPlaces[index];
         if(!place){box.hidden=true;box.replaceChildren();return;}
         const gap=getGaps(classes,selectedDay).find(g=>`${g.start}-${g.end}`===gapKey);
         const text=element('div','');text.append(element('strong',`${index+1}. ${place.name}`),element('span',placeTime(place)+(gap&&place.total<=gap.duration?` · ${returnTime(gap.start,place.total)} 복귀`:'')));
         box.replaceChildren(text);
-        if(place.transitPending&&place.via!=='transit'){const b=element('button','대중교통 시간 확인');b.type='button';b.onclick=()=>selectTransit(place.id);box.append(b);}
+        if(mapSelectionNote.id===place.id&&mapSelectionNote.text)box.append(element('p',mapSelectionNote.text,'small muted'));
+        else if(place.via==='transit'){const segs=place.transit.outbound.segments.map(s=>`${s.label} ${s.minutes}분`).join(' → ');box.append(element('p','가는 편 '+segs,'small muted'));}
+        if(place.busOnly&&place.via!=='transit'&&!mapSelectionNote.busy){const b=element('button','대중교통 시간 확인');b.type='button';b.onclick=()=>selectTransit(place.id);box.append(b);}
         box.hidden=false;
     }
     // 지도 핀: 먼 곳(버스·지하철 기준)은 도보 길찾기를 하지 않고 선택만 한다.
     function pickFromMap(id){
         const place=currentPlaces.find(p=>p.id===id);if(!place)return;
-        if(place.via==='pending'){clearRoute();focusPlace(id);return;}
+        if(place.busOnly)return selectTransit(id);
         selectPlace(id);
     }
 
@@ -820,7 +823,7 @@
     async function selectPlace(id){
         const place=allPlaces().find(p=>p.id===id);if(!place)return;
         if(place.onCampus){clearRoute();focusPlace(id);$('routeinfo').textContent=place.name+' · 교내 건물 안 장소라 경로 조회 없이 거리로 이동 시간을 추정합니다 (편도 약 '+candidates(activity).find(p=>p.id===id)?.walk+'분).';return;}
-        const chosen=candidates(activity).find(p=>p.id===id);if(chosen?.via==='transit')return selectTransit(id);if(chosen?.via==='pending'){clearRoute();focusPlace(id);return;}
+        const chosen=candidates(activity).find(p=>p.id===id);if(chosen?.via==='transit')return selectTransit(id);if(chosen?.busOnly)return selectTransit(id);
         if(routeBusy&&!routeCache.has(id)){$('routeinfo').textContent='이전 경로를 조회하고 있습니다. 잠시 후 다시 눌러주세요.';return;}
         focusPlace(id);const token=++routeToken;
         removeRoute();
@@ -867,8 +870,8 @@
     let transitError='';
     async function selectTransit(id){
         const place=allPlaces().find(p=>p.id===id);if(!place)return;
-        focusPlace(id);removeRoute();const token=++routeToken;let route=routeCache.get('transit:'+id);
-        if(!route){$('routeinfo').textContent='가는 편과 돌아오는 편 대중교통 경로를 확인하고 있습니다…';try{route=await fetchTransit(place);}catch(e){if(e.permanent)transitFailed.add(id);transitError=e.message;if(e.message.startsWith('ODsay 오류')&&!e.message.includes('(429)'))transitBlocked=true;$('transportnote').textContent=transportNote();render();if(token===routeToken)$('routeinfo').textContent=e.message;return;}}
+        focusPlace(id);removeRoute();const token=++routeToken;let route=routeCache.get('transit:'+id)||knownTransit.get(transitKey(place));
+        if(!route){mapSelectionNote={id,text:'대중교통 경로를 확인하고 있습니다…',busy:true};renderMapSelection();$('routeinfo').textContent='가는 편과 돌아오는 편 대중교통 경로를 확인하고 있습니다…';try{route=await fetchTransit(place);mapSelectionNote={id:null,text:'',busy:false};}catch(e){mapSelectionNote={id,text:e.message,busy:false};if(e.permanent)transitFailed.add(id);transitError=e.message;if(e.message.startsWith('ODsay 오류')&&!e.message.includes('(429)'))transitBlocked=true;$('transportnote').textContent=transportNote();render();if(token===routeToken)$('routeinfo').textContent=e.message;return;}}
         if(token!==routeToken)return;render();const candidate=candidates(activity).find(p=>p.id===id),gap=getGaps(classes,selectedDay).find(g=>`${g.start}-${g.end}`===gapKey);
         showTransitRoute(place, route, gap, candidate);
     }

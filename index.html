@@ -1110,6 +1110,8 @@
         const bounds = new naver.maps.LatLngBounds(center, center);
         positions.forEach(position => bounds.extend(position));
         naverMap.fitBounds(bounds, {top:40, right:40, bottom:40, left:40});
+        // 가까운 장소 하나만 있으면 지나치게 확대되므로 17단계까지만 확대한다.
+        if (naverMap.getZoom() > 17) naverMap.setZoom(17);
     }
 
     function renderNaverMarkers() {

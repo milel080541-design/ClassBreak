@@ -75,6 +75,7 @@ class TransitCache:
 CACHE_STORE = TransitCache(Path(tempfile.gettempdir()) / 'classbreak_transit_cache.json' if os.getenv('VERCEL') else ROOT / 'transit_cache.json')
 
 CLIENT=os.getenv('NAVER_SEARCH_CLIENT_ID','');SECRET=os.getenv('NAVER_SEARCH_CLIENT_SECRET','')
+MAP_CLIENT_ID=os.getenv('NAVER_MAP_CLIENT_ID','').strip()
 TRANSIT_KEY=os.getenv('ODSAY_API_KEY','')
 # ODsay Web 키는 등록한 URI와 Referer가 정확히 같아야 인증된다(포트·경로 포함 시 실패). Server 키(IP 등록)면 무시된다.
 ODSAY_REFERER=os.getenv('ODSAY_REFERER','http://localhost')
@@ -139,7 +140,7 @@ def transit_path(start,end):
 def reply(status,data):return status,data
 
 def dispatch(path,args):
-    if path=='/api/config':return reply(200,{'naverSearch':bool(CLIENT and SECRET),'transit':bool(TRANSIT_KEY),'radius':SEARCH_RADIUS})
+    if path=='/api/config':return reply(200,{'naverMapClientId':MAP_CLIENT_ID,'naverSearch':bool(CLIENT and SECRET),'transit':bool(TRANSIT_KEY),'radius':SEARCH_RADIUS})
     if path=='/api/transit':
         if not TRANSIT_KEY:return reply(503,{'error':'대중교통 API 키 설정 후 서버를 다시 실행하세요.'})
         try:

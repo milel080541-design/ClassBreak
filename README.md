@@ -12,13 +12,14 @@ index.html을 브라우저에서 엽니다. 같은 요일에 수업 두 개를 �
 
 ## Vercel
 
-GitHub에서 이 저장소를 가져오면 vercel.json 설정을 사용합니다. 네이버 지역 검색을 사용하려면 Environment Variables에 NAVER_SEARCH_CLIENT_ID와 NAVER_SEARCH_CLIENT_SECRET을 등록합니다. 대중교통 조회에는 ODSAY_API_KEY가 필요합니다. 웹 등록 방식이라면 ODsay에 등록한 배포 URI에 맞춰 ODSAY_REFERER도 설정합니다. 배포의 경로 캐시는 실행 인스턴스의 임시 저장소를 사용하므로 인스턴스가 교체되면 초기화될 수 있습니다.
+GitHub에서 이 저장소를 가져오면 vercel.json 설정을 사용합니다. 네이버 Web Dynamic Map을 표시하려면 Maps Application에서 배포 주소를 Web 서비스 URL로 등록하고 Vercel Environment Variables에 NAVER_MAP_CLIENT_ID를 등록합니다. 지도 초기화에 실패하면 내장 OSM 지도를 표시합니다. 네이버 지역 검색은 NAVER_SEARCH_CLIENT_ID와 NAVER_SEARCH_CLIENT_SECRET을 사용합니다. 대중교통 조회에는 ODSAY_API_KEY가 필요합니다. 웹 등록 방식이라면 ODsay에 등록한 배포 URI에 맞춰 ODSAY_REFERER도 설정합니다. 배포의 경로 캐시는 실행 인스턴스의 임시 저장소를 사용하므로 인스턴스가 교체되면 초기화될 수 있습니다.
 
 ## 데이터 출처
 
-기본 장소와 지도는 OpenStreetMap 데이터를 사용합니다. 장소 원본은 장소데이터.json에 있으며 HTML에도 포함되어 있습니다. 시설 운영 여부와 출입 조건은 방문 전에 확인하세요.
+기본 장소와 내장 지도는 OpenStreetMap 데이터를 사용합니다. 유카이도는 공개 장소 정보에서 주소와 위치를 확인해 추가했습니다. 장소 원본은 장소데이터.json에 있으며 HTML에도 포함되어 있습니다. 시설 운영 여부와 출입 조건은 방문 전에 확인하세요.
 
 - [OpenStreetMap contributors 및 ODbL](https://www.openstreetmap.org/copyright)
+- [유카이도 공개 장소 정보](https://bizsurfing.com/p/300767/%EC%9C%A0%EC%B9%B4%EC%9D%B4%EB%8F%84)
 - [FOSSGIS OSRM 도보 경로 서버](https://routing.openstreetmap.de/about.html)
 - [NAVER API HUB 지역 검색](https://api.ncloud-docs.com/docs/naver-api-hub-search-local)
 - [ODsay LAB](https://lab.odsay.com/guide/releaseReference?platform=web)

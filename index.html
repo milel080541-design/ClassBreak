@@ -341,6 +341,15 @@
         background: #eaf0e6
     }
 
+    .naver-map-layer { position: absolute; inset: 0 }
+    .naver-map-layer.loading { opacity: 0; pointer-events: none }
+    .transit-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
+    .transit-heading span { font-weight: 700 }
+    .transit-directions { display: grid; gap: 4px; margin: 8px 0 0 }
+    .transit-direction { display: grid; grid-template-columns: 105px 1fr; gap: 8px }
+    .transit-direction dt { font-weight: 700 }
+    .transit-direction dd { margin: 0; overflow-wrap: anywhere }
+
     .local-map {
         width: 100%;
         height: 100%;
@@ -631,7 +640,7 @@
         <p id="searchstatus" class="small muted" role="status"></p>
         <ol id="naver-results"></ol>
     </section>
-    <footer><p>도보 경로: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/edit?editor=id&amp;lat=37.48752&amp;lon=126.825799#map=16/37.48752/126.825799" target="_blank" rel="noopener noreferrer">지도 정보 수정</a></p><p>장소 데이터: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a> · 2026-11-02 수집 · 학교 중심 반경 1.5km · 이름이 등록된 장소 41곳</p>출발 및 복귀 기준은 성공회대학교입니다.</footer>
+    <footer><p>도보 경로: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS / OSRM</a> · <a href="https://www.openstreetmap.org/edit?editor=id&amp;lat=37.48752&amp;lon=126.825799#map=16/37.48752/126.825799" target="_blank" rel="noopener noreferrer">지도 정보 수정</a></p><p>장소 데이터: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a> · 2026-11-02 수집 · 학교 중심 반경 1.5km · 등록 장소 41곳과 <a href="https://bizsurfing.com/p/300767/%EC%9C%A0%EC%B9%B4%EC%9D%B4%EB%8F%84" target="_blank" rel="noopener noreferrer">유카이도</a></p>출발 및 복귀 기준은 성공회대학교입니다.</footer>
 </main>
 <script>
     'use strict';
@@ -640,7 +649,7 @@
 
     const KEY = 'swim-sai-timetable-v1', DAYS = ['월', '화', '수', '목', '금', '토', '일'], ACTIVITIES = ['식사', '카페', '공부', '산책', '놀거리', '휴식'];
     // OSM 장소 원본과 수집 날짜는 장소데이터.json에 기록한다.
-    const PLACES = [{"id": "way/1330375758", "name": "푸른수목원 KB숲교육센터", "lat": 37.4854242375, "lng": 126.82759425, "types": ["산책", "휴식"], "kind": "정원", "amenity": "garden", "openingHours": null, "access": "yes", "source": "https://www.openstreetmap.org/way/1330375758"}, {"id": "way/1330376393", "name": "항동푸른도서관", "lat": 37.48461086, "lng": 126.82479268, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": "tu-fr 09:00-21:00, sa-su 09:00-17:00", "access": null, "source": "https://www.openstreetmap.org/way/1330376393"}, {"id": "node/368656618", "name": "유한대학 도서관", "lat": 37.4867801, "lng": 126.8219677, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368656618"}, {"id": "node/7045880038", "name": "장미원", "lat": 37.4848096, "lng": 126.82376, "types": ["산책", "휴식"], "kind": "정원", "amenity": "garden", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/7045880038"}, {"id": "way/465669376", "name": "푸른수목원", "lat": 37.484231471428565, "lng": 126.82522914571429, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/465669376"}, {"id": "node/12309209206", "name": "푸른카페 푸른수목원점", "lat": 37.4825721, "lng": 126.8236957, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/12309209206"}, {"id": "way/1330204476", "name": "9로평상", "lat": 37.4821844, "lng": 126.82611423333333, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "Mo-Su 10:00-22:00", "access": null, "source": "https://www.openstreetmap.org/way/1330204476"}, {"id": "node/12309209738", "name": "그리니치카페", "lat": 37.4815243, "lng": 126.8237473, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "Mo-Su 09:00-21:00", "access": null, "source": "https://www.openstreetmap.org/node/12309209738"}, {"id": "node/12309196803", "name": "진원반찬", "lat": 37.4812441, "lng": 126.8248659, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "Mo-Sa 09:00-20:00", "access": null, "source": "https://www.openstreetmap.org/node/12309196803"}, {"id": "node/12309168281", "name": "항동회수산", "lat": 37.4811794, "lng": 126.8249094, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "12:30-23:40", "access": null, "source": "https://www.openstreetmap.org/node/12309168281"}, {"id": "node/9093015726", "name": "경인로570 숯불구이", "lat": 37.4864624, "lng": 126.8177205, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015726"}, {"id": "way/468968972", "name": "온수도시자연공원", "lat": 37.49422681111111, "lng": 126.82433938888887, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468968972"}, {"id": "node/368654601", "name": "수궁동문고", "lat": 37.493651, "lng": 126.831117, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368654601"}, {"id": "way/725217531", "name": "우신빌라 공원", "lat": 37.494775257142855, "lng": 126.82863898928572, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/725217531"}, {"id": "node/8499393661", "name": "맘스터치", "lat": 37.479947, "lng": 126.8231114, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8499393661"}, {"id": "way/1123783861", "name": "도요새공원", "lat": 37.48856002, "lng": 126.8148332, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/1123783861"}, {"id": "way/725217523", "name": "삭새어린이공원", "lat": 37.4965175375, "lng": 126.82536157500002, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/725217523"}, {"id": "way/468970739", "name": "갈매공원", "lat": 37.49677242, "lng": 126.82292516, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468970739"}, {"id": "way/1330176086", "name": "천왕산 책쉼터", "lat": 37.4785838, "lng": 126.83084841333333, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": "Tu-Su 10:00-18:00", "access": null, "source": "https://www.openstreetmap.org/way/1330176086"}, {"id": "node/5933310597", "name": "채선당 천왕역점", "lat": 37.4864658, "lng": 126.8381654, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310597"}, {"id": "node/8487678054", "name": "Domino's", "lat": 37.487789, "lng": 126.8382578, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678054"}, {"id": "node/5933310595", "name": "빽다방", "lat": 37.486594, "lng": 126.8383037, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310595"}, {"id": "node/5933310594", "name": "롯데리아", "lat": 37.4867489, "lng": 126.8383809, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310594"}, {"id": "node/9093015800", "name": "농협목우촌웰빙마을청춘옥점", "lat": 37.4868418, "lng": 126.8131925, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015800"}, {"id": "node/8487678053", "name": "대구반야월막창", "lat": 37.4876613, "lng": 126.8384482, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678053"}, {"id": "node/8487678052", "name": "삼대족발", "lat": 37.4875597, "lng": 126.8385263, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678052"}, {"id": "node/13256189301", "name": "메가MGC커피", "lat": 37.4860985, "lng": 126.8388611, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/13256189301"}, {"id": "node/368653899", "name": "오류2동문고", "lat": 37.488648, "lng": 126.839179, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368653899"}, {"id": "way/468997228", "name": "연지근린공원", "lat": 37.48092179347826, "lng": 126.83662803478262, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468997228"}, {"id": "way/1314078296", "name": "이디야커피", "lat": 37.48625626, "lng": 126.81212104000001, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/1314078296"}, {"id": "way/468970750", "name": "온수힐스테이트 공원", "lat": 37.49800711428571, "lng": 126.82164194285714, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468970750"}, {"id": "node/5933283672", "name": "이바돔 감자탕", "lat": 37.4864273, "lng": 126.8396246, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "24/7", "access": null, "source": "https://www.openstreetmap.org/node/5933283672"}, {"id": "way/986516230", "name": "비맨션", "lat": 37.47985046, "lng": 126.81508602, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "10:00-22:00", "access": null, "source": "https://www.openstreetmap.org/way/986516230"}, {"id": "way/669984124", "name": "원조춘천숯불닭갈비", "lat": 37.486691179999994, "lng": 126.81104988, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/669984124"}, {"id": "node/9093015721", "name": "원할머니보쌈부천역곡점", "lat": 37.4855493, "lng": 126.8110326, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015721"}, {"id": "node/6269380387", "name": "CGV", "lat": 37.4843555, "lng": 126.8112467, "types": ["놀거리"], "kind": "영화관", "amenity": "cinema", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/6269380387"}, {"id": "node/5177897135", "name": "셀렉토 커피", "lat": 37.4941085, "lng": 126.8388741, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5177897135"}, {"id": "node/9108336439", "name": "더벤티", "lat": 37.4772376, "lng": 126.8170279, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9108336439"}, {"id": "way/669494142", "name": "지군포차", "lat": 37.48576002, "lng": 126.81029028, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/669494142"}, {"id": "node/4629000439", "name": "뚜드려게임센터", "lat": 37.4856819, "lng": 126.8102877, "types": ["놀거리"], "kind": "게임센터", "amenity": "amusement_arcade", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/4629000439"}, {"id": "node/368656586", "name": "꿈나무가족작은도서관", "lat": 37.4826229, "lng": 126.8102621, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368656586"}];
+    const PLACES = [{"id": "way/1330375758", "name": "푸른수목원 KB숲교육센터", "lat": 37.4854242375, "lng": 126.82759425, "types": ["산책", "휴식"], "kind": "정원", "amenity": "garden", "openingHours": null, "access": "yes", "source": "https://www.openstreetmap.org/way/1330375758"}, {"id": "way/1330376393", "name": "항동푸른도서관", "lat": 37.48461086, "lng": 126.82479268, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": "tu-fr 09:00-21:00, sa-su 09:00-17:00", "access": null, "source": "https://www.openstreetmap.org/way/1330376393"}, {"id": "node/368656618", "name": "유한대학 도서관", "lat": 37.4867801, "lng": 126.8219677, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368656618"}, {"id": "node/7045880038", "name": "장미원", "lat": 37.4848096, "lng": 126.82376, "types": ["산책", "휴식"], "kind": "정원", "amenity": "garden", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/7045880038"}, {"id": "way/465669376", "name": "푸른수목원", "lat": 37.484231471428565, "lng": 126.82522914571429, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/465669376"}, {"id": "node/12309209206", "name": "푸른카페 푸른수목원점", "lat": 37.4825721, "lng": 126.8236957, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/12309209206"}, {"id": "way/1330204476", "name": "9로평상", "lat": 37.4821844, "lng": 126.82611423333333, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "Mo-Su 10:00-22:00", "access": null, "source": "https://www.openstreetmap.org/way/1330204476"}, {"id": "node/12309209738", "name": "그리니치카페", "lat": 37.4815243, "lng": 126.8237473, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "Mo-Su 09:00-21:00", "access": null, "source": "https://www.openstreetmap.org/node/12309209738"}, {"id": "node/12309196803", "name": "진원반찬", "lat": 37.4812441, "lng": 126.8248659, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "Mo-Sa 09:00-20:00", "access": null, "source": "https://www.openstreetmap.org/node/12309196803"}, {"id": "node/12309168281", "name": "항동회수산", "lat": 37.4811794, "lng": 126.8249094, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "12:30-23:40", "access": null, "source": "https://www.openstreetmap.org/node/12309168281"}, {"id": "node/9093015726", "name": "경인로570 숯불구이", "lat": 37.4864624, "lng": 126.8177205, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015726"}, {"id": "way/468968972", "name": "온수도시자연공원", "lat": 37.49422681111111, "lng": 126.82433938888887, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468968972"}, {"id": "node/368654601", "name": "수궁동문고", "lat": 37.493651, "lng": 126.831117, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368654601"}, {"id": "way/725217531", "name": "우신빌라 공원", "lat": 37.494775257142855, "lng": 126.82863898928572, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/725217531"}, {"id": "node/8499393661", "name": "맘스터치", "lat": 37.479947, "lng": 126.8231114, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8499393661"}, {"id": "way/1123783861", "name": "도요새공원", "lat": 37.48856002, "lng": 126.8148332, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/1123783861"}, {"id": "way/725217523", "name": "삭새어린이공원", "lat": 37.4965175375, "lng": 126.82536157500002, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/725217523"}, {"id": "way/468970739", "name": "갈매공원", "lat": 37.49677242, "lng": 126.82292516, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468970739"}, {"id": "way/1330176086", "name": "천왕산 책쉼터", "lat": 37.4785838, "lng": 126.83084841333333, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": "Tu-Su 10:00-18:00", "access": null, "source": "https://www.openstreetmap.org/way/1330176086"}, {"id": "node/5933310597", "name": "채선당 천왕역점", "lat": 37.4864658, "lng": 126.8381654, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310597"}, {"id": "node/8487678054", "name": "Domino's", "lat": 37.487789, "lng": 126.8382578, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678054"}, {"id": "node/5933310595", "name": "빽다방", "lat": 37.486594, "lng": 126.8383037, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310595"}, {"id": "node/5933310594", "name": "롯데리아", "lat": 37.4867489, "lng": 126.8383809, "types": ["식사"], "kind": "패스트푸드", "amenity": "fast_food", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5933310594"}, {"id": "node/9093015800", "name": "농협목우촌웰빙마을청춘옥점", "lat": 37.4868418, "lng": 126.8131925, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015800"}, {"id": "node/8487678053", "name": "대구반야월막창", "lat": 37.4876613, "lng": 126.8384482, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678053"}, {"id": "node/8487678052", "name": "삼대족발", "lat": 37.4875597, "lng": 126.8385263, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/8487678052"}, {"id": "node/13256189301", "name": "메가MGC커피", "lat": 37.4860985, "lng": 126.8388611, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/13256189301"}, {"id": "node/368653899", "name": "오류2동문고", "lat": 37.488648, "lng": 126.839179, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368653899"}, {"id": "way/468997228", "name": "연지근린공원", "lat": 37.48092179347826, "lng": 126.83662803478262, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468997228"}, {"id": "way/1314078296", "name": "이디야커피", "lat": 37.48625626, "lng": 126.81212104000001, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/1314078296"}, {"id": "way/468970750", "name": "온수힐스테이트 공원", "lat": 37.49800711428571, "lng": 126.82164194285714, "types": ["산책", "휴식"], "kind": "공원", "amenity": "park", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/468970750"}, {"id": "node/5933283672", "name": "이바돔 감자탕", "lat": 37.4864273, "lng": 126.8396246, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": "24/7", "access": null, "source": "https://www.openstreetmap.org/node/5933283672"}, {"id": "way/986516230", "name": "비맨션", "lat": 37.47985046, "lng": 126.81508602, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": "10:00-22:00", "access": null, "source": "https://www.openstreetmap.org/way/986516230"}, {"id": "way/669984124", "name": "원조춘천숯불닭갈비", "lat": 37.486691179999994, "lng": 126.81104988, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/669984124"}, {"id": "node/9093015721", "name": "원할머니보쌈부천역곡점", "lat": 37.4855493, "lng": 126.8110326, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9093015721"}, {"id": "node/6269380387", "name": "CGV", "lat": 37.4843555, "lng": 126.8112467, "types": ["놀거리"], "kind": "영화관", "amenity": "cinema", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/6269380387"}, {"id": "node/5177897135", "name": "셀렉토 커피", "lat": 37.4941085, "lng": 126.8388741, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/5177897135"}, {"id": "node/9108336439", "name": "더벤티", "lat": 37.4772376, "lng": 126.8170279, "types": ["카페"], "kind": "카페", "amenity": "cafe", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/9108336439"}, {"id": "way/669494142", "name": "지군포차", "lat": 37.48576002, "lng": 126.81029028, "types": ["식사"], "kind": "음식점", "amenity": "restaurant", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/way/669494142"}, {"id": "node/4629000439", "name": "뚜드려게임센터", "lat": 37.4856819, "lng": 126.8102877, "types": ["놀거리"], "kind": "게임센터", "amenity": "amusement_arcade", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/4629000439"}, {"id": "node/368656586", "name": "꿈나무가족작은도서관", "lat": 37.4826229, "lng": 126.8102621, "types": ["공부"], "kind": "도서관", "amenity": "library", "openingHours": null, "access": null, "source": "https://www.openstreetmap.org/node/368656586"}, {"id": "address/yeondong-ro-11-gil-9", "name": "유카이도", "lat": 37.48339, "lng": 126.82127, "types": ["식사"], "kind": "일식", "amenity": "restaurant", "address": "서울특별시 구로구 연동로11길 9", "source": "https://bizsurfing.com/p/300767/%EC%9C%A0%EC%B9%B4%EC%9D%B4%EB%8F%84"}];
     function minutes(t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return NaN; return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); }
     function time(n) { return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
     function returnTime(start,total){const end=start+total;return (end>=1440?'다음 날 ':'')+time(end%1440);}
@@ -721,12 +730,40 @@
     }
     $('form').onsubmit = e => { e.preventDefault(); const c = { id: crypto.randomUUID(), day: Number($('day').value), subject: $('subject').value.trim(), start: $('start').value, end: $('end').value }; if (!valid(c)) { message('과목명과 시간을 확인하세요. 종료 시간은 시작 시간보다 늦어야 합니다.'); return; } if (classes.some(x => x.day === c.day && minutes(c.start) < minutes(x.end) && minutes(c.end) > minutes(x.start))) { message('같은 요일에 시간이 겹치는 수업이 있습니다.'); return; } save([...classes, c]); selectedDay = c.day; gapKey = null; $('subject').value = ''; render(); message('수업을 추가했습니다.'); };
     $('sample').onclick = () => { if (classes.length) { message('예시 시간표는 등록된 수업이 없을 때 넣을 수 있습니다.'); return; } save([{ id: crypto.randomUUID(), day: 0, subject: '예시 수업 1', start: '12:00', end: '14:00' }, { id: crypto.randomUUID(), day: 0, subject: '예시 수업 2', start: '16:00', end: '18:00' }]); selectedDay = 0; gapKey = null; render(); message('월요일 예시 시간표를 넣었습니다.'); };
-    function focusPlace(id) { selectedPlaceId = id; syncMarkers(); const p = currentPlaces.find(p => p.id === id); if (p && localMapView) { const [x,y]=mapPoint(p.lng,p.lat);localMapView.x=x;localMapView.y=y;applyLocalMapView(); } }
+    function focusPlace(id) {
+        selectedPlaceId = id;
+        syncMarkers();
+        const place = currentPlaces.find(p => p.id === id);
+        if (!place) return;
+        if (naverMap) naverMap.panTo(naverPoint(place));
+        else if (localMapView) {
+            const [x,y] = mapPoint(place.lng, place.lat);
+            localMapView.x = x;
+            localMapView.y = y;
+            applyLocalMapView();
+        }
+    }
 
     let localRoute=null, routeToken=0, lastRouteRequest=0, routeBusy=false;
-    function removeRoute(){localRoute=null;document.querySelector('.local-map-route')?.removeAttribute('d');}
+    function removeRoute(){
+        naverRoute?.setMap(null);
+        naverRoute = null;
+        localRoute = null;
+        document.querySelector('.local-map-route')?.removeAttribute('d');
+    }
     function clearRoute(){routeToken++;removeRoute();$('routeinfo').textContent='장소의 도보 길찾기를 누르면 경로와 이동 시간을 확인할 수 있습니다.';}
-    function drawRoute(route){localRoute=route;localMapView=null;renderLocalMap();}
+    function drawRoute(route){
+        localRoute = route;
+        if (!naverMap) {
+            localMapView = null;
+            renderLocalMap();
+            return;
+        }
+        naverRoute?.setMap(null);
+        const path = route.coordinates.map(([lng, lat]) => naverPoint({lat, lng}));
+        naverRoute = new naver.maps.Polyline({map:naverMap, path, strokeColor:'#285c42', strokeWeight:5});
+        fitNaverMap(path[0], path.slice(1));
+    }
     async function selectPlace(id){
         const place=allPlaces().find(p=>p.id===id);if(!place)return;
         if(place.onCampus){clearRoute();focusPlace(id);$('routeinfo').textContent=place.name+' · 교내 건물 안 장소라 경로 조회 없이 거리로 이동 시간을 추정합니다 (편도 약 '+candidates(activity).find(p=>p.id===id)?.walk+'분).';return;}
@@ -778,7 +815,23 @@
         focusPlace(id);removeRoute();const token=++routeToken;let route=routeCache.get('transit:'+id);
         if(!route){$('routeinfo').textContent='가는 편과 돌아오는 편 대중교통 경로를 확인하고 있습니다…';try{route=await fetchTransit(place);}catch(e){if(e.permanent)transitFailed.add(id);transitError=e.message;if(e.message.startsWith('ODsay 오류')&&!e.message.includes('(429)'))transitBlocked=true;$('transportnote').textContent=transportNote();render();if(token===routeToken)$('routeinfo').textContent=e.message;return;}}
         if(token!==routeToken)return;render();const candidate=candidates(activity).find(p=>p.id===id),gap=getGaps(classes,selectedDay).find(g=>`${g.start}-${g.end}`===gapKey);
-        $('routeinfo').textContent=place.name+' · 가는 편: '+segmentText(route.outbound)+' · 오는 편'+(route.inbound.assumed?'(가는 편과 같다고 가정)':'')+': '+segmentText(route.inbound)+` · 왕복 ${route.minutes-route.waitBuffer}분 + 대기 여유 ${route.waitBuffer}분(가정)`+(gap&&candidate?(candidate.total>gap.duration?' · 공강 시간 초과':` · 이용·복귀 여유 포함 ${candidate.total}분`):'')+' · 지도 도로 경로선과 실시간 버스 도착 정보는 아직 표시하지 않습니다.';
+        showTransitRoute(place, route, gap, candidate);
+    }
+
+    function showTransitRoute(place, route, gap, candidate) {
+        const {outbound, inbound, minutes, waitBuffer} = route;
+        const total = minutes + candidate.stay + 10;
+        const title = element('div', '', 'transit-heading');
+        title.append(element('strong', place.name), element('span',
+            `대중교통 기준 ${total}분` + (gap && total > gap.duration ? ' · 공강 시간 초과' : '')));
+        const details = element('dl', '', 'transit-directions');
+        for (const [label, direction] of [['가는 편', outbound], [inbound.assumed ? '오는 편 (추정)' : '오는 편', inbound]]) {
+            const row = element('div', '', 'transit-direction');
+            row.append(element('dt', label), element('dd', segmentText(direction)));
+            details.append(row);
+        }
+        $('routeinfo').replaceChildren(title, element('div',
+            `왕복 ${minutes - waitBuffer}분 · 대기 여유 ${waitBuffer}분 · 이용 ${candidate.stay}분 · 복귀 여유 10분`), details);
     }
 
     async function searchNaver(){
@@ -823,12 +876,14 @@
             transitEnabled=config.transit===true;
             $('transportnote').textContent=transportNote();
             if(transitEnabled)render();
+            if(config.naverMapClientId)loadNaverMap(config.naverMapClientId);
         }catch{}
     }
 
     function syncMarkers() {
         document.querySelectorAll('.place').forEach(c => c.classList.toggle('selected', c.dataset.placeId === selectedPlaceId));
-        renderLocalMap();
+        if (naverMap) renderNaverMarkers();
+        else renderLocalMap();
     }
     // The embedded OSM geometry uses local metre coordinates.
     function mapPoint(lng, lat) { return [(lng - 126.808) * 88000, (37.501 - lat) * 111000]; }
@@ -1020,10 +1075,103 @@
         const summary = selectedIndex >= 0 ? currentPlaces[selectedIndex].name :
             (currentPlaces.length ? `${currentPlaces.length}개 주변 장소` : '선택한 조건에 맞는 장소가 없습니다.');
         applyLocalMapView();
-        $('mapstatus').textContent = '기본 지도 · ' + summary;
+        $('mapstatus').textContent = 'OSM 기본 지도 · ' + summary + (naverMapFailed ? ' · 네이버 지도 연결 실패' : '');
     }
 
-    const mapResize = new ResizeObserver(renderLocalMap);
+    let naverMap = null, naverRoute = null, naverMarkers = [], naverFitKey = null, naverMapFailed = false;
+    const naverPoint = ({lat, lng}) => new naver.maps.LatLng(lat, lng);
+    function fitNaverMap(center, positions) {
+        if (!positions.length) {
+            naverMap.setCenter(center);
+            naverMap.setZoom(15);
+            return;
+        }
+        const bounds = new naver.maps.LatLngBounds(center, center);
+        positions.forEach(position => bounds.extend(position));
+        naverMap.fitBounds(bounds, {top:40, right:40, bottom:40, left:40});
+    }
+
+    function renderNaverMarkers() {
+        for (const marker of naverMarkers) marker.setMap(null);
+        naverMarkers = [new naver.maps.Marker({
+            map:naverMap, position:naverPoint(CAMPUS), title:'성공회대학교',
+            icon:{content:element('div', '학교', 'place-pin').outerHTML, anchor:new naver.maps.Point(24, 16)}
+        })];
+        currentPlaces.forEach((place, index) => {
+            const selected = place.id === selectedPlaceId;
+            const button = element('button', String(index + 1), `place-pin${selected ? ' selected' : ''}`);
+            button.type = 'button';
+            button.setAttribute('aria-label', place.name);
+            button.setAttribute('aria-pressed', String(selected));
+            const marker = new naver.maps.Marker({
+                map:naverMap, position:naverPoint(place), title:place.name,
+                icon:{content:button, anchor:new naver.maps.Point(18, 16)}
+            });
+            button.onclick = () => selectPlace(place.id);
+            naverMarkers.push(marker);
+        });
+        const fitKey = currentPlaces.map(place => place.id).join('|');
+        if (fitKey !== naverFitKey && !selectedPlaceId) {
+            fitNaverMap(naverPoint(CAMPUS), currentPlaces.map(naverPoint));
+            naverFitKey = fitKey;
+        }
+        $('mapstatus').textContent = `네이버 지도 · ${currentPlaces.length}개 주변 장소`;
+    }
+
+    function loadNaverMap(clientId) {
+        const shell = $('map');
+        const layer = element('div', '', 'naver-map-layer loading');
+        const script = document.createElement('script');
+        let pendingMap = null, failed = false;
+        const timeout = setTimeout(fallback, 10000);
+
+        function fallback() {
+            if (failed) return;
+            naverMapFailed = failed = true;
+            clearTimeout(timeout);
+            if (naverMap) {
+                naverMap.destroy();
+                naverMap = naverRoute = null;
+                naverMarkers = [];
+                loadBaseMap();
+            } else {
+                pendingMap?.destroy();
+                layer.remove();
+            }
+            $('mapstatus').textContent = 'OSM 기본 지도 · 네이버 지도를 불러오지 못했습니다.';
+        }
+
+        window.navermap_authFailure = fallback;
+        window.initClassBreakNaverMap = () => {
+            if (failed || pendingMap || naverMap) return;
+            if (!window.naver?.maps?.Map) return;
+            try {
+                shell.append(layer);
+                pendingMap = new naver.maps.Map(layer, {center:naverPoint(CAMPUS), zoom:15, zoomControl:true});
+                if (failed) { pendingMap.destroy(); return; }
+                pendingMap.addListenerOnce('tilesloaded', () => {
+                    if (failed) return;
+                    clearTimeout(timeout);
+                    naverMap = pendingMap;
+                    shell.replaceChildren(layer);
+                    layer.classList.remove('loading');
+                    syncMarkers();
+                    if (localRoute) drawRoute(localRoute);
+                });
+            } catch { fallback(); }
+        };
+        script.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(clientId) +
+            '&callback=initClassBreakNaverMap';
+        script.async = true;
+        script.onload = window.initClassBreakNaverMap;
+        script.onerror = fallback;
+        document.head.append(script);
+    }
+
+    const mapResize = new ResizeObserver(() => {
+        if (naverMap) naverMap.setSize(new naver.maps.Size($('map').clientWidth, $('map').clientHeight));
+        else renderLocalMap();
+    });
     mapResize.observe($('map'));
 
     function loadBaseMap() {

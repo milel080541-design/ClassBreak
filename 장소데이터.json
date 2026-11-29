@@ -587,6 +587,19 @@
       "openingHours": null,
       "access": null,
       "source": "https://www.openstreetmap.org/node/368656586"
+    },
+    {
+      "id": "address/yeondong-ro-11-gil-9",
+      "name": "유카이도",
+      "lat": 37.48339,
+      "lng": 126.82127,
+      "types": [
+        "식사"
+      ],
+      "kind": "일식",
+      "amenity": "restaurant",
+      "address": "서울특별시 구로구 연동로11길 9",
+      "source": "https://bizsurfing.com/p/300767/%EC%9C%A0%EC%B9%B4%EC%9D%B4%EB%8F%84"
     }
   ],
   "osmSnapshot": {

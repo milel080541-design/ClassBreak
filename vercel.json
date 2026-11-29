@@ -5,13 +5,26 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.py": {
-      "includeFiles": "server.py",
+      "includeFiles": "{server.py,transit_seed.json}",
       "maxDuration": 45
     }
   },
   "rewrites": [
-    { "source": "/api/config", "destination": "/api?endpoint=config" },
-    { "source": "/api/places", "destination": "/api?endpoint=places" },
-    { "source": "/api/transit", "destination": "/api?endpoint=transit" }
+    {
+      "source": "/api/config",
+      "destination": "/api?endpoint=config"
+    },
+    {
+      "source": "/api/places",
+      "destination": "/api?endpoint=places"
+    },
+    {
+      "source": "/api/transit",
+      "destination": "/api?endpoint=transit"
+    },
+    {
+      "source": "/api/transit-known",
+      "destination": "/api?endpoint=transit-known"
+    }
   ]
 }

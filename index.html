@@ -658,8 +658,14 @@
         return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)));
     }
     const routeCache=new Map(), extraPlaces=[];let transportMode='auto';
+    // 조회한 대중교통 경로는 브라우저와 서버에 남겨 두고, 같은 목적지는 다시 호출하지 않는다(ODsay 호출 한도 절약).
+    const TRANSIT_STORE='classbreak-transit-v1', knownTransit=new Map();
+    const transitKey=p=>`${Number(p.lng).toFixed(6)},${Number(p.lat).toFixed(6)}`;
+    function rememberTransit(key,data){if(!Number.isFinite(data?.minutes)||!Number.isFinite(data?.waitBuffer)||!Array.isArray(data.outbound?.segments)||!Array.isArray(data.inbound?.segments))return;knownTransit.set(key,{...data,transit:true,minutes:data.minutes+data.waitBuffer});}
+    try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(TRANSIT_STORE)||'{}')))rememberTransit(k,v);}catch{}
     // 자동 모드: 학교에서 직선 700m 이상인 장소는 대중교통(ODsay)도 조회해 도보와 비교한다. 700m 미만은 ODsay가 경로를 주지 않는다(-98).
-    const TRANSIT_MIN_DISTANCE=700, transitFailed=new Set();let transitEnabled=false, transitBlocked=false;
+    // 1km 이상은 걸어서 다녀오는 것으로 계산하지 않고 버스·지하철만 쓴다.
+    const TRANSIT_MIN_DISTANCE=700, WALK_LIMIT=1000, transitFailed=new Set();let transitEnabled=false, transitBlocked=false;
     function formatHours(value){const days={Mo:'월',Tu:'화',We:'수',Th:'목',Fr:'금',Sa:'토',Su:'일',PH:'공휴일'};return value.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/gi,d=>days[Object.keys(days).find(k=>k.toLowerCase()===d.toLowerCase())]).replace(/\boff\b/g,'휴무').replace(/\bopen\b/g,'영업').replace(/24\/7/g,'매일 24시간');}
     // 실시간 네이버 검색 결과를 먼저 넣고, 같은 장소(이름 같고 100m 이내)인 저장 데이터는 뺀다.
     function allPlaces(){const result=[...extraPlaces];for(const p of PLACES){const duplicate=result.find(x=>x.name.replace(/\s/g,'')===p.name.replace(/\s/g,'')&&distanceMeters(x,p)<100);if(!duplicate)result.push(p);}return result;}
@@ -677,14 +683,18 @@
             // 교내 장소는 OSM 보행 경로가 교내 길과 연결되지 않아 학교 밖으로 돌아가므로 길찾기 없이 거리 추정만 쓴다.
             if(p.onCampus)return {...p,type,distance,walk,stay,route:null,transit:null,via:'walk',transitPending:false,transitFloor:null,total:walk*2+stay+10};
             const route=routeCache.get(p.id),walkTotal=(route?route.minutes:walk*2)+stay+10;
-            const far=transportMode==='auto'&&distance>=TRANSIT_MIN_DISTANCE,transit=far?routeCache.get('transit:'+p.id)||null:null,transitTotal=transit?transit.minutes+stay+10:null;
-            const via=transitTotal!==null&&transitTotal<walkTotal?'transit':'walk',transitPending=far&&!transit&&transitEnabled&&!transitBlocked&&!transitFailed.has(p.id);
+            const far=transportMode==='auto'&&distance>=TRANSIT_MIN_DISTANCE,transit=far?routeCache.get('transit:'+p.id)||knownTransit.get(transitKey(p))||null:null,transitTotal=transit?transit.minutes+stay+10:null;
+            const transitPending=far&&!transit&&transitEnabled&&!transitBlocked&&!transitFailed.has(p.id);
+            const busOnly=far&&distance>=WALK_LIMIT&&(transit||transitPending);
+            // 조회 전 추정: 편도 = 정류장까지 걷기·대기 8분 + 직선거리×1.4를 분당 300m로 이동, 왕복에 대기 여유 10분.
+            const busEstimate=busOnly&&!transit?2*(Math.ceil(distance*1.4/300)+8)+10+stay+10:null;
+            const via=busOnly?(transit?'transit':'pending'):transitTotal!==null&&transitTotal<walkTotal?'transit':'walk';
             // 대중교통으로도 이보다 빠를 수 없는 하한: 시속 30km(분당 500m)로 직선 왕복 + 대기 여유 10분 + 이용 + 복귀 여유.
             const transitFloor=far?Math.ceil(2*distance/500)+10+stay+10:null;
-            return {...p,type,distance,walk,stay,route,transit,via,walkTotal,transitTotal,transitPending,transitFloor,total:via==='transit'?transitTotal:walkTotal};
+            return {...p,type,distance,walk,stay,route,transit,via,walkTotal,transitTotal,transitPending,transitFloor,busOnly,busEstimate,total:via==='transit'?transitTotal:via==='pending'?busEstimate:walkTotal};
         }).sort((a,b)=>a.total-b.total||a.distance-b.distance);
     }
-    function recommend(gap,type){return candidates(type).filter(p=>p.total<=gap.duration||(p.transitPending&&p.transitFloor<=gap.duration));}
+    function recommend(gap,type){return candidates(type).filter(p=>p.total<=gap.duration||(p.via==='walk'&&p.transitPending&&p.transitFloor<=gap.duration));}
     const $ = id => document.getElementById(id); let classes = [], selectedDay = 0, gapKey = null, activity = '식사', storageWarning = '', selectedPlaceId = null;
     let currentPlaces = [];
     try { const raw = localStorage.getItem(KEY); if (raw) { const parsed = JSON.parse(raw); if (!Array.isArray(parsed) || !parsed.every(valid) || new Set(parsed.map(c => c.id)).size !== parsed.length) throw Error(); classes = parsed; } } catch (e) { storageWarning = '저장된 시간표를 읽지 못했습니다. 새 입력은 저장이 가능할 때 다시 저장됩니다.'; }
@@ -709,7 +719,7 @@
         const gap = gaps.find(g => `${g.start}-${g.end}` === gapKey); $('results').replaceChildren(); renderSummary(gap);
         currentPlaces = gap ? recommend(gap, activity) : candidates(activity);
         // 목록과 지도 번호를 맞추기 위해 도보권(700m 이내)을 먼저, 그 밖을 뒤에 둔다. 각 묶음 안의 순서는 그대로.
-        const nearby = p => p.onCampus || p.distance < TRANSIT_MIN_DISTANCE;
+        const nearby = p => !p.busOnly;
         currentPlaces = [...currentPlaces.filter(nearby), ...currentPlaces.filter(p => !nearby(p))]; if (!currentPlaces.some(p => p.id === selectedPlaceId)) selectedPlaceId = null;
         const places = currentPlaces;
         if (!places.length) $('results').append(element('div', candidates(activity).length ? '이 공강에 맞는 장소가 없습니다. 다른 활동이나 더 긴 공강을 선택해 보세요.' : '이 활동에 해당하는 장소를 이 범위에서 찾지 못했습니다.', 'empty'));
@@ -718,18 +728,18 @@
             const group = nearby(place) ? 'walk' : 'far';
             if (group !== lastGroup) {
                 const count = places.filter(p => (nearby(p) ? 'walk' : 'far') === group).length;
-                $('results').append(element('h3', group === 'walk' ? `도보 · 학교에서 ${TRANSIT_MIN_DISTANCE}m 이내 (${count}곳)` : `${TRANSIT_MIN_DISTANCE}m 이상 · 도보 또는 버스·지하철 (${count}곳)`, 'result-group'));
+                $('results').append(element('h3', group === 'walk' ? `도보 · 학교에서 1km 이내 (${count}곳)` : `버스·지하철 · 1km 이상 (${count}곳)`, 'result-group'));
                 lastGroup = group;
             }
             const card=element('article','','place');card.dataset.placeId=place.id;
             // 카드에는 '예상 72분 (도보)'와 복귀 시각만 두고, 세부 경로는 길찾기 결과에서 보여준다.
             const rides=place.transit?place.transit.outbound.segments.filter(s=>s.label!=='도보').map(s=>s.label):[];
-            const how=place.via==='transit'?(rides.join(' → ')||'대중교통'):place.onCampus?'교내 도보':place.route?'도보':'도보 추정';
-            card.append(element('span',[place.kind,place.onCampus?'교내':place.distance>=1000?(place.distance/1000).toFixed(1)+'km':place.distance+'m'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',`예상 ${place.total}분 (${how})`,'time'));
+            const how=place.via==='pending'?'버스·지하철 추정':place.via==='transit'?(rides.join(' → ')||'대중교통'):place.onCampus?'교내 도보':place.route?'도보':'도보 추정';
+            card.append(element('span',[place.kind,place.onCampus?'교내':place.distance>=1000?(place.distance/1000).toFixed(1)+'km':place.distance+'m'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',`예상 ${place.via==='pending'?'약 ':''}${place.total}분 (${how})`,'time'));
             if(gap)card.append(element('p',place.total<=gap.duration?`${returnTime(gap.start,place.total)} 복귀 · ${gap.duration-place.total}분 여유`:place.transitPending?'도보로는 공강 초과 · 대중교통으로 확인해 보세요':'공강 초과',place.total<=gap.duration?'return-time':'over-time'));
             const info=[place.address,place.openingHours&&'운영 '+formatHours(place.openingHours),place.amenity==='library'&&'출입·좌석 조건 별도 확인'].filter(Boolean).join(' · ');
             if(info)card.append(element('p',info,'small muted'));
-            const askTransit=place.transitPending&&(place.walk>=20||(gap&&place.total>gap.duration));
+            const askTransit=place.transitPending&&(place.via==='pending'||place.walk>=20||(gap&&place.total>gap.duration));
             const show=element('button',place.onCampus?'지도에서 위치 보기':place.via==='transit'?'대중교통 경로 보기':askTransit?'대중교통 시간 확인':'도보 길찾기');show.onclick=()=>askTransit?selectTransit(place.id):selectPlace(place.id);card.append(show);
             const links=element('div','','row');links.style.marginTop='12px';
             const search=element('a','네이버 지도에서 보기');
@@ -818,11 +828,13 @@
     function segmentText(trip){return trip.segments.map(s=>`${s.label}${s.from?' '+s.from+' → '+s.to:''} ${s.minutes}분`).join(' / ');}
     // 같은 장소를 선조회와 클릭이 동시에 요청하지 않도록 진행 중인 요청을 공유한다.
     const transitInflight=new Map();
+    function saveTransitLocal(key,data){try{const all=JSON.parse(localStorage.getItem(TRANSIT_STORE)||'{}');all[key]=data;localStorage.setItem(TRANSIT_STORE,JSON.stringify(all));}catch{}}
+    async function loadKnownTransit(){try{const r=await fetch('/api/transit-known',{signal:AbortSignal.timeout(8000)});if(!r.ok)return;const d=await r.json();for(const [k,v] of Object.entries(d.routes||{}))if(!knownTransit.has(k))rememberTransit(k,v);render();}catch{}}
     function fetchTransit(place){
-        const key='transit:'+place.id;if(routeCache.has(key))return Promise.resolve(routeCache.get(key));if(transitInflight.has(key))return transitInflight.get(key);
+        const key='transit:'+place.id,known=knownTransit.get(transitKey(place));if(routeCache.has(key))return Promise.resolve(routeCache.get(key));if(known){routeCache.set(key,known);return Promise.resolve(known);}if(transitInflight.has(key))return transitInflight.get(key);
         const job=(async()=>{const response=await fetch('/api/transit?lng='+place.lng+'&lat='+place.lat,{signal:AbortSignal.timeout(55000)});if(response.status===404&&!(response.headers.get('content-type')||'').includes('json'))throw Error('대중교통 조회는 python3 server.py로 실행해 주세요.');const data=await response.json();if(!response.ok){const error=Error(data.error||'대중교통 경로를 가져오지 못했습니다.');error.permanent=response.status===400||response.status===404;throw error;}
             if(!Number.isFinite(data.minutes)||!Number.isFinite(data.waitBuffer)||!Array.isArray(data.outbound?.segments)||!Array.isArray(data.inbound?.segments))throw Error('대중교통 응답 형식을 확인하지 못했습니다.');
-            const route={...data,transit:true,minutes:data.minutes+data.waitBuffer};routeCache.set(key,route);return route;})().finally(()=>transitInflight.delete(key));
+            const route={...data,transit:true,minutes:data.minutes+data.waitBuffer};routeCache.set(key,route);knownTransit.set(transitKey(place),route);saveTransitLocal(transitKey(place),data);return route;})().finally(()=>transitInflight.delete(key));
         transitInflight.set(key,job);return job;
     }
     // ODsay 호출 한도가 작아(키당 수십 건) 자동 선조회는 하지 않는다. 대중교통은 카드에서 사용자가 누를 때만 조회한다.
@@ -849,7 +861,7 @@
     // 길찾기 결과: 장소명과 '도보 22분 · 식사 40분 · 15:12 복귀'처럼 한 줄로 보여준다.
     function showRouteSummary(place, moveText, candidate, gap, extra) {
         const over = gap && candidate.total > gap.duration;
-        const line = element('div', [moveText, `${activity} ${candidate.stay}분`,
+        const line = element('div', [moveText, `이용 ${candidate.stay}분`,
             over ? `총 ${candidate.total}분 · 공강 초과` : gap ? `${returnTime(gap.start, candidate.total)} 복귀` : `총 ${candidate.total}분`].join(' · '), over ? 'route-line over' : 'route-line');
         $('routeinfo').replaceChildren(element('strong', place.name), line, ...(extra ? [extra] : []));
     }
@@ -879,7 +891,7 @@
             naverSearchEnabled=config.naverSearch===true;
             transitEnabled=config.transit===true;
             $('transportnote').textContent=transportNote();
-            if(transitEnabled)render();
+            if(transitEnabled){render();loadKnownTransit();}
             if(config.naverMapClientId)loadNaverMap(config.naverMapClientId);
             if(naverSearchEnabled)searchNaver();
         }catch{}

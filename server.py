@@ -50,7 +50,12 @@ class TransitCache:
 
     def get(self, key):
         with self.lock:
-            return self.read().get(key)
+            value = self.read().get(key)
+            return value if value is not None else seed_routes().get(key)
+
+    def all(self):
+        with self.lock:
+            return {**seed_routes(), **self.read()}
 
     def set(self, key, value):
         with self.lock:
@@ -74,6 +79,15 @@ class TransitCache:
         with self.lock:
             yield
 
+
+# 저장소에 함께 올린 대중교통 경로. Vercel의 임시 캐시는 재시작하면 사라지므로 이미 조회한 경로는 여기서 다시 쓴다.
+SEED_PATH = ROOT / 'transit_seed.json'
+def seed_routes():
+    try:
+        data = json.loads(SEED_PATH.read_text(encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 CACHE_STORE = TransitCache(Path(tempfile.gettempdir()) / 'classbreak_transit_cache.json' if os.getenv('VERCEL') else ROOT / 'transit_cache.json')
 
@@ -215,6 +229,10 @@ def reply(status,data):return status,data
 
 def dispatch(path,args):
     if path=='/api/config':return reply(200,{'naverMapClientId':MAP_CLIENT_ID,'naverSearch':bool(CLIENT and SECRET),'transit':bool(TRANSIT_KEY),'radius':SEARCH_RADIUS})
+    if path=='/api/transit-known':
+        # 이미 저장된 경로 목록. 브라우저가 이걸로 먼저 표시해서 같은 목적지를 다시 조회하지 않는다.
+        try:return reply(200,{'routes':CACHE_STORE.all()})
+        except CacheError:return reply(200,{'routes':seed_routes()})
     if path=='/api/transit':
         if not TRANSIT_KEY:return reply(503,{'error':'대중교통 API 키 설정 후 서버를 다시 실행하세요.'})
         try:

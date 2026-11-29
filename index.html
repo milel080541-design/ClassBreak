@@ -1200,7 +1200,9 @@
         });
         const fitKey = currentPlaces.map(place => place.id).join('|');
         if (fitKey !== naverFitKey && !selectedPlaceId) {
-            fitNaverMap(naverPoint(CAMPUS), currentPlaces.map(naverPoint));
+            // 모바일은 화면이 좁아 먼 곳까지 넣으면 너무 멀어지므로 1km 이내 장소에 먼저 맞춘다.
+            const near = currentPlaces.filter(p => !p.busOnly);
+            fitNaverMap(naverPoint(CAMPUS), (small && near.length ? near : currentPlaces).map(naverPoint));
             naverFitKey = fitKey;
         }
         $('mapstatus').textContent = `네이버 지도 · ${currentPlaces.length}개 주변 장소`;

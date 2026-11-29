@@ -230,7 +230,7 @@
         gap: 12px
     }
 
-    .result-group { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; color: #1e513b }
+    .result-group { grid-column: 1 / -1; margin: 10px 0 0; padding: 6px 0; font-size: 15px; font-weight: 700; color: #1e513b; background: none; border: 0; text-align: left; cursor: pointer; width: 100%; min-height: 0 }
 
     .place {
         border: 1px solid #e0e6dc;
@@ -527,8 +527,15 @@
         #map { height: clamp(260px, 45svh, 400px) }
         #mapstatus { padding: 10px 14px }
         .results { grid-template-columns: minmax(0, 1fr) }
-        .place { padding: 14px; overflow-wrap: anywhere }
-        .place.selected { padding: 13px }
+        .place { padding: 12px 14px; overflow-wrap: anywhere }
+        .place.selected { padding: 11px 13px }
+        .place h3 { font-size: 15px; margin: 2px 0 0 }
+        .place .time { font-size: 17px; margin: 6px 0 2px }
+        .place p { margin: 2px 0 }
+        .place .place-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+        .place button { width: auto; min-height: 36px; padding: 6px 14px; margin-top: 8px }
+        .place .row { display: inline-flex; margin: 0 0 0 12px !important; vertical-align: middle }
+        .place-pin { padding: 3px 7px; font-size: 11px; border-width: 1.5px }
         .row > * { min-width: 0 }
         .field input, .field select { font-size: 16px; min-width: 0 }
         input[type="time"] { padding-inline: 6px }
@@ -704,6 +711,8 @@
     function recommend(gap,type){return candidates(type).filter(p=>p.total<=gap.duration||(p.via==='walk'&&p.transitPending&&p.transitFloor<=gap.duration));}
     const $ = id => document.getElementById(id); let classes = [], selectedDay = 0, gapKey = null, activity = '식사', storageWarning = '', selectedPlaceId = null;
     let currentPlaces = [];
+    // 모바일에서는 1km 이상 묶음을 처음에 접어 목록을 짧게 보여준다.
+    const collapsedGroups = new Set(matchMedia('(max-width: 740px)').matches ? ['far'] : []);
     try { const raw = localStorage.getItem(KEY); if (raw) { const parsed = JSON.parse(raw); if (!Array.isArray(parsed) || !parsed.every(valid) || new Set(parsed.map(c => c.id)).size !== parsed.length) throw Error(); classes = parsed; } } catch (e) { storageWarning = '저장된 시간표를 읽지 못했습니다. 새 입력은 저장이 가능할 때 다시 저장됩니다.'; }
     function save(next) { try { localStorage.setItem(KEY, JSON.stringify(next)); storageWarning = ''; } catch (e) { storageWarning = '브라우저 저장이 불가능해 새로고침하면 변경 내용이 사라질 수 있습니다.'; } classes = next; }
     function message(t) { $('status').textContent = [t, storageWarning].filter(Boolean).join(' '); }
@@ -763,15 +772,21 @@
             const group = nearby(place) ? 'walk' : 'far';
             if (group !== lastGroup) {
                 const count = places.filter(p => (nearby(p) ? 'walk' : 'far') === group).length;
-                $('results').append(element('h3', group === 'walk' ? `도보 · 학교에서 1km 이내 (${count}곳)` : `버스·지하철 · 1km 이상 (${count}곳)`, 'result-group'));
+                const head = element('button', (collapsedGroups.has(group) ? '▸ ' : '▾ ') + (group === 'walk' ? `도보 · 학교에서 1km 이내 (${count}곳)` : `버스·지하철 · 1km 이상 (${count}곳)`), 'result-group');
+                head.type = 'button'; head.setAttribute('aria-expanded', String(!collapsedGroups.has(group)));
+                head.onclick = () => { collapsedGroups.has(group) ? collapsedGroups.delete(group) : collapsedGroups.add(group); render(); };
+                $('results').append(head);
                 lastGroup = group;
+            }
+            if (collapsedGroups.has(group)) continue;
+            {
             }
             const card=element('article','','place');card.dataset.placeId=place.id;
             // 카드에는 '예상 72분 (도보)'와 복귀 시각만 두고, 세부 경로는 길찾기 결과에서 보여준다.
             card.append(element('span',[place.kind,place.onCampus?'교내':place.distance>=1000?(place.distance/1000).toFixed(1)+'km':place.distance+'m'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',placeTime(place),'time'));
             if(gap)card.append(element('p',place.total<=gap.duration?`${returnTime(gap.start,place.total)} 복귀 · ${gap.duration-place.total}분 여유`:place.transitPending?'도보로는 공강 초과 · 대중교통으로 확인해 보세요':'공강 초과',place.total<=gap.duration?'return-time':'over-time'));
             const info=[place.address,place.openingHours&&'운영 '+formatHours(place.openingHours),place.amenity==='library'&&'출입·좌석 조건 별도 확인'].filter(Boolean).join(' · ');
-            if(info)card.append(element('p',info,'small muted'));
+            if(info)card.append(element('p',info,'small muted place-info'));
             const askTransit=place.transitPending&&(place.via==='pending'||place.walk>=20||(gap&&place.total>gap.duration));
             const show=element('button',place.onCampus?'지도에서 위치 보기':place.via==='transit'?'대중교통 경로 보기':askTransit?'대중교통 시간 확인':'도보 길찾기');show.onclick=()=>askTransit?selectTransit(place.id):selectPlace(place.id);card.append(show);
             const links=element('div','','row');links.style.marginTop='12px';
@@ -1076,6 +1091,8 @@
         const focusedPin = document.activeElement?.dataset.localPlace;
         markers.replaceChildren();
 
+        // 좁은 화면(모바일)은 핀과 글자를 작게 그린다.
+        const small = map.clientWidth < 500;
         function addPin([x, y], label, name, place) {
             const pin = document.createElementNS(svg.namespaceURI, 'g');
             pin.dataset.mapX = x;
@@ -1099,14 +1116,14 @@
             const title = document.createElementNS(svg.namespaceURI, 'title');
             title.textContent = name;
             const circle = document.createElementNS(svg.namespaceURI, 'circle');
-            circle.setAttribute('r', selected ? '14' : '11');
+            circle.setAttribute('r', small ? (selected ? '11' : (label.length > 1 && label !== '학교' ? '8.5' : '8')) : (selected ? '14' : '11'));
             circle.setAttribute('fill', place ? (selected ? '#173f2a' : '#31734d') : '#33485d');
             circle.setAttribute('stroke', '#fff');
             circle.setAttribute('stroke-width', '2');
             const text = document.createElementNS(svg.namespaceURI, 'text');
             text.setAttribute('text-anchor', 'middle');
-            text.setAttribute('y', '4');
-            text.setAttribute('font-size', '11');
+            text.setAttribute('y', small ? '3.5' : '4');
+            text.setAttribute('font-size', small ? (label === '학교' ? '7' : '9') : '11');
             text.setAttribute('font-weight', '700');
             text.setAttribute('fill', '#fff');
             text.textContent = label;
@@ -1114,9 +1131,9 @@
             if (selected) {
                 // 선택한 장소는 번호 옆에 장소명을 함께 표시한다.
                 const nameText = document.createElementNS(svg.namespaceURI, 'text');
-                nameText.setAttribute('x', '20');
-                nameText.setAttribute('y', '5');
-                nameText.setAttribute('font-size', '14');
+                nameText.setAttribute('x', small ? '15' : '20');
+                nameText.setAttribute('y', small ? '4' : '5');
+                nameText.setAttribute('font-size', small ? '12' : '14');
                 nameText.setAttribute('font-weight', '700');
                 nameText.setAttribute('fill', '#173f2a');
                 nameText.setAttribute('stroke', '#fff');

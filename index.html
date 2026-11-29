@@ -380,6 +380,10 @@
 
     .place .return-time { color:#1e513b; font-weight:700; }
     .place .over-time { color:#a23d2e; font-weight:600; }
+    .map-selection { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:10px 0 0; padding:10px 14px; border:1px solid #d6e1d8; border-radius:10px; background:#f3f7f3 }
+    .map-selection div { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline }
+    .map-selection span { color:#1e513b; font-weight:600 }
+    .map-selection[hidden] { display:none }
     .route-line { margin-top:4px; color:#1e513b; font-weight:600 }
     .route-line.over { color:#a23d2e }
 
@@ -628,6 +632,7 @@
                     </div>
                     <a class="local-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
                 </template>
+                <div id="mapselection" class="map-selection" hidden></div>
                 <p id="mapstatus" class="small muted" role="status">주변 장소를 지도에서 확인하세요.</p>
             </section>
             <section class="panel" id="recommendations">
@@ -707,6 +712,29 @@
         $('summary').textContent = gap ? `${time(gap.start)}–${time(gap.end)} · ${gap.duration}분 공강 · ${time(gap.end)} 수업 전 복귀 가능한 곳만 표시` : '공강을 선택하면 다음 수업 전에 돌아올 수 있는 장소만 보여줍니다.';
     }
 
+    // '예상 90분 (버스 88)'처럼 카드와 지도 아래에 같은 형식으로 쓴다.
+    function placeTime(place){
+        const rides=place.transit?place.transit.outbound.segments.filter(s=>s.label!=='도보').map(s=>s.label):[];
+        const how=place.via==='pending'?'버스·지하철 추정':place.via==='transit'?(rides.join(' → ')||'대중교통'):place.onCampus?'교내 도보':place.route?'도보':'도보 추정';
+        return `예상 ${place.via==='pending'?'약 ':''}${place.total}분 (${how})`;
+    }
+    // 지도에서 고른 장소를 지도 바로 아래에 보여주고, 먼 곳은 여기서도 대중교통 시간을 조회할 수 있게 한다.
+    function renderMapSelection(){
+        const box=$('mapselection'),index=currentPlaces.findIndex(p=>p.id===selectedPlaceId),place=currentPlaces[index];
+        if(!place){box.hidden=true;box.replaceChildren();return;}
+        const gap=getGaps(classes,selectedDay).find(g=>`${g.start}-${g.end}`===gapKey);
+        const text=element('div','');text.append(element('strong',`${index+1}. ${place.name}`),element('span',placeTime(place)+(gap&&place.total<=gap.duration?` · ${returnTime(gap.start,place.total)} 복귀`:'')));
+        box.replaceChildren(text);
+        if(place.transitPending&&place.via!=='transit'){const b=element('button','대중교통 시간 확인');b.type='button';b.onclick=()=>selectTransit(place.id);box.append(b);}
+        box.hidden=false;
+    }
+    // 지도 핀: 먼 곳(버스·지하철 기준)은 도보 길찾기를 하지 않고 선택만 한다.
+    function pickFromMap(id){
+        const place=currentPlaces.find(p=>p.id===id);if(!place)return;
+        if(place.via==='pending'){clearRoute();focusPlace(id);return;}
+        selectPlace(id);
+    }
+
     function render() {
         $('classes').replaceChildren(); const sorted = classes.slice().sort((a, b) => a.day - b.day || minutes(a.start) - minutes(b.start));
         if (!sorted.length) $('classes').append(element('div', '아직 등록한 수업이 없습니다. 수업 두 개를 입력하거나 예시 시간표를 넣어보세요.', 'empty'));
@@ -733,9 +761,7 @@
             }
             const card=element('article','','place');card.dataset.placeId=place.id;
             // 카드에는 '예상 72분 (도보)'와 복귀 시각만 두고, 세부 경로는 길찾기 결과에서 보여준다.
-            const rides=place.transit?place.transit.outbound.segments.filter(s=>s.label!=='도보').map(s=>s.label):[];
-            const how=place.via==='pending'?'버스·지하철 추정':place.via==='transit'?(rides.join(' → ')||'대중교통'):place.onCampus?'교내 도보':place.route?'도보':'도보 추정';
-            card.append(element('span',[place.kind,place.onCampus?'교내':place.distance>=1000?(place.distance/1000).toFixed(1)+'km':place.distance+'m'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',`예상 ${place.via==='pending'?'약 ':''}${place.total}분 (${how})`,'time'));
+            card.append(element('span',[place.kind,place.onCampus?'교내':place.distance>=1000?(place.distance/1000).toFixed(1)+'km':place.distance+'m'].filter(Boolean).join(' · '),'badge'),element('h3',`${places.indexOf(place)+1}. ${place.name}`),element('div',placeTime(place),'time'));
             if(gap)card.append(element('p',place.total<=gap.duration?`${returnTime(gap.start,place.total)} 복귀 · ${gap.duration-place.total}분 여유`:place.transitPending?'도보로는 공강 초과 · 대중교통으로 확인해 보세요':'공강 초과',place.total<=gap.duration?'return-time':'over-time'));
             const info=[place.address,place.openingHours&&'운영 '+formatHours(place.openingHours),place.amenity==='library'&&'출입·좌석 조건 별도 확인'].filter(Boolean).join(' · ');
             if(info)card.append(element('p',info,'small muted'));
@@ -794,7 +820,7 @@
     async function selectPlace(id){
         const place=allPlaces().find(p=>p.id===id);if(!place)return;
         if(place.onCampus){clearRoute();focusPlace(id);$('routeinfo').textContent=place.name+' · 교내 건물 안 장소라 경로 조회 없이 거리로 이동 시간을 추정합니다 (편도 약 '+candidates(activity).find(p=>p.id===id)?.walk+'분).';return;}
-        if(candidates(activity).find(p=>p.id===id)?.via==='transit')return selectTransit(id);
+        const chosen=candidates(activity).find(p=>p.id===id);if(chosen?.via==='transit')return selectTransit(id);if(chosen?.via==='pending'){clearRoute();focusPlace(id);return;}
         if(routeBusy&&!routeCache.has(id)){$('routeinfo').textContent='이전 경로를 조회하고 있습니다. 잠시 후 다시 눌러주세요.';return;}
         focusPlace(id);const token=++routeToken;
         removeRoute();
@@ -822,7 +848,7 @@
         showRouteSummary(place, `도보 왕복 ${route.minutes}분`, candidate, gap);
     }
 
-    function transportNote(){return (transitError&&transportMode==='auto'?'대중교통 조회 실패: '+transitError+' — 해당 장소는 도보로 계산합니다. ':'')+(transportMode==='walk'?'도보 길찾기 시간으로만 계산합니다.':transitEnabled?`학교에서 ${TRANSIT_MIN_DISTANCE}m 이상인 곳은 카드의 ‘대중교통 시간 확인’을 누르면 대중교통(왕복 + 대기 여유 10분 가정)과 도보 중 빠른 쪽으로 다시 계산합니다. 저장된 경로가 있으면 재사용합니다.`:'대중교통 API 키가 설정되지 않아 지금은 도보로만 계산합니다.');}
+    function transportNote(){return (transitError&&transportMode==='auto'?'대중교통 조회 실패: '+transitError+' — 해당 장소는 도보로 계산합니다. ':'')+(transportMode==='walk'?'도보 길찾기 시간으로만 계산합니다.':transitEnabled?'1km 이상은 버스·지하철로 계산합니다. 카드나 지도 아래의 ‘대중교통 시간 확인’을 누르면 실제 경로로 바꾸고, 한 번 조회한 곳은 저장해서 다시 씁니다.':'대중교통 API 키가 설정되지 않아 지금은 도보로만 계산합니다.');}
     function changeMode(mode){transportMode=mode;selectedPlaceId=null;clearRoute();for(const [id,m] of [['automode','auto'],['walkmode','walk']]){$(id).classList.toggle('active',m===mode);$(id).setAttribute('aria-pressed',String(m===mode));}$('transportnote').textContent=transportNote();render();}
     $('automode').onclick=()=>changeMode('auto');$('walkmode').onclick=()=>changeMode('walk');
     function segmentText(trip){return trip.segments.map(s=>`${s.label}${s.from?' '+s.from+' → '+s.to:''} ${s.minutes}분`).join(' / ');}
@@ -898,6 +924,7 @@
     }
 
     function syncMarkers() {
+        renderMapSelection();
         document.querySelectorAll('.place').forEach(c => c.classList.toggle('selected', c.dataset.placeId === selectedPlaceId));
         if (naverMap) renderNaverMarkers();
         else renderLocalMap();
@@ -1053,11 +1080,11 @@
                 pin.setAttribute('tabindex', '0');
                 pin.setAttribute('aria-label', name);
                 pin.setAttribute('aria-pressed', String(selected));
-                pin.onclick = () => selectPlace(place.id);
+                pin.onclick = () => pickFromMap(place.id);
                 pin.onkeydown = event => {
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
-                        selectPlace(place.id);
+                        pickFromMap(place.id);
                     }
                 };
             }
@@ -1140,7 +1167,7 @@
                 map:naverMap, position:naverPoint(place), title:place.name,
                 icon:{content:button, anchor:new naver.maps.Point(18, 16)}, zIndex: selected ? 1000 : 100
             });
-            button.onclick = () => selectPlace(place.id);
+            button.onclick = () => pickFromMap(place.id);
             naverMarkers.push(marker);
         });
         const fitKey = currentPlaces.map(place => place.id).join('|');
